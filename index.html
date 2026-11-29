@@ -653,20 +653,17 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="nav-item" data-sec="sessions"><span class="ic">📋</span> الحلقات والتقارير</div>
 
     <div class="nav-label">المالية</div>
-    <div class="nav-item" data-sec="collect"><span class="ic">💰</span> التحصيل <span class="nav-badge" id="nb-reminder">—</span></div>
-    <div class="nav-item" data-sec="invoices">
-  <span class="ic">🧾</span> الفواتير
-  <span class="nav-badge" id="nb-invoices">0</span>
-</div>
-    <div class="nav-item" data-sec="finance"><span class="ic">📊</span> المالية</div>
-    <div class="nav-item" data-sec="report"><span class="ic">📈</span> التقرير الشهري</div>
+    <div class="nav-item" data-sec="collect"><span class="ic">💰</span> التحصيل</div>
+    <div class="nav-item" data-sec="reminders"><span class="ic">🔔</span> التذكيرات والمتابعة <span class="nav-badge" id="nb-reminder">—</span></div>
+    <div class="nav-item" data-sec="invoices"><span class="ic">🧾</span> الفواتير <span class="nav-badge" id="nb-invoices">0</span></div>
+    <div class="nav-item" data-sec="finance"><span class="ic">💎</span> المالية</div>
 
     <div class="nav-label">الإعداد</div>
     <div class="nav-item" data-sec="setup"><span class="ic">⚙️</span> الإعدادات</div>
 
     <div class="sidebar-foot">
       <div>📅 آخر تحديث: <span id="lastUpd">—</span></div>
-      <div>💾 نظام الإدارة v11.1</div>
+      <div>💾 نظام الإدارة v11.3</div>
     </div>
   </aside>
 
@@ -688,34 +685,56 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </div>
 
-    <!-- ═══════ لوحة التحكم ═══════ -->
-    <section class="section active" id="sec-dash">
-      <div class="kpi-grid" id="kpiGrid"></div>
-      <div class="grid-2">
-        <div class="card"><div class="card-head"><h3>📈 التحصيل حسب الطالب</h3></div>
-          <div class="card-body"><div class="chart-box"><canvas id="chartBar"></canvas></div></div></div>
-        <div class="card"><div class="card-head"><h3>📦 توزيع الطلاب على الباقات</h3></div>
-          <div class="card-body"><div class="chart-box"><canvas id="chartDoughnut"></canvas></div></div></div>
-      </div>
-      <div class="grid-2">
-        <div class="card"><div class="card-head"><h3>💵 الإيرادات حسب تاريخ التحصيل</h3></div>
-          <div class="card-body"><div class="chart-box sm"><canvas id="chartLine"></canvas></div></div></div>
-        <div class="card"><div class="card-head"><h3>🏆 ملخص الباقات</h3></div>
-          <div class="card-body p0"><div class="tbl-wrap"><table>
-            <thead><tr><th>الباقة</th><th>عدد الطلاب</th><th>السعر (داخل / خارج)</th><th>الإيراد المتوقع</th></tr></thead>
-            <tbody id="pkgSummaryBody"></tbody>
-          </table></div></div></div>
-      </div>
-    </section>
+<!-- ═══════ لوحة التحكم — التصميم الجديد v11.2 ═══════ -->
+<section class="section active" id="sec-dash">
 
-    <!-- ═══════ الطلاب ═══════ -->
+  <!-- 🎯 نبذة اليوم (Today Snapshot) -->
+  <div class="reminder-hero" style="border-color:rgba(45,212,167,.4);background:linear-gradient(135deg,rgba(45,212,167,.12),rgba(45,212,167,.03));margin-bottom:22px">
+    <div class="rh-ic" style="background:linear-gradient(135deg,var(--brand),var(--brand2))">📅</div>
+    <div class="rh-body">
+      <div class="rh-title" style="color:var(--brand)">نبذة اليوم — <span id="dashTodayDate" style="color:var(--text)">—</span></div>
+      <div class="rh-sub" id="dashTodayGreeting">جاري التحميل...</div>
+    </div>
+    <div id="dashHealthBadge"></div>
+  </div>
+
+  <!-- 🎯 4 بطاقات سريعة (Quick Actions) -->
+  <div class="kpi-grid" id="todaySnapshotGrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:22px"></div>
+
+  <!-- 📊 8 KPIs الأساسية -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- 🔔 التنبيهات الذكية -->
+  <div class="card" id="smartAlertsCard" style="margin-bottom:22px;display:none">
+    <div class="card-head">
+      <h3>🔔 تنبيهات ذكية</h3>
+      <span class="sub" id="alertsCount">0 تنبيه</span>
+      <span class="spacer"></span>
+      <button class="btn btn-print" data-act="refreshAlerts" style="padding:6px 12px;font-size:12px">↻ تحديث</button>
+    </div>
+    <div class="card-body" id="smartAlertsBody" style="padding:12px 16px"></div>
+  </div>
+
+  <!-- 📈 الرسوم البيانية (محفوظة كما هي) -->
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><h3>📈 التحصيل حسب الطالب</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartBar"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>📦 توزيع الطلاب على الباقات</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chartDoughnut"></canvas></div></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><h3>💵 الإيرادات حسب تاريخ التحصيل</h3></div>
+    <div class="card-body"><div class="chart-box sm"><canvas id="chartLine"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>🏆 ملخص الباقات</h3></div>
+    <div class="card-body p0"><div class="tbl-wrap"><table>
+    <thead><tr><th>الباقة</th><th>عدد الطلاب</th><th>السعر (داخل / خارج)</th><th>الإيراد المتوقع</th></tr></thead>
+    <tbody id="pkgSummaryBody"></tbody>
+    </table></div></div></div>
+  </div>
+</section>
+
+    <!-- ═══════ الطلاب (السجل فقط) ═══════ -->
     <section class="section" id="sec-students">
-      <div class="sub-tabs">
-        <div class="sub-tab active" data-sub="list">📋 السجل</div>
-        <div class="sub-tab" data-sub="summary">💰 الملخص المالي</div>
-        <div class="sub-tab" data-sub="follow">⏰ المتابعة</div>
-      </div>
-
       <div class="sub-section active" id="sub-list">
         <div class="card">
           <div class="card-head">
@@ -739,57 +758,6 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
                   </tr>
                 </thead>
                 <tbody id="studentsBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="sub-section" id="sub-summary">
-        <div class="card">
-          <div class="card-head">
-            <h3>💰 ملخص الطلاب والمتأخرات</h3>
-            <span class="sub">المستحق = الافتتاحي + (الشهور × السعر) + التأجيل + المقابلة − (المدفوع + الخصم)</span>
-            <span class="spacer"></span>
-            <button class="btn" data-act="exportTable" data-table="summary">📥 تصدير CSV</button>
-          </div>
-          <div class="card-body p0">
-            <div class="tbl-wrap">
-              <table style="min-width:900px">
-                <thead>
-                  <tr>
-                    <th>م</th><th>اسم الطالب</th><th>الباقة</th><th>السعر الشهري</th>
-                    <th>رصيد افتتاحي</th><th>إجمالي المدفوع</th><th>إجمالي الخصم</th>
-                    <th>رسوم التأجيل</th><th>رسوم المقابلة</th><th>عدد الدفعات</th>
-                    <th>المستحق</th><th>الرصيد</th><th>المتبقي</th><th>نسبة السداد</th><th>الحالة</th>
-                  </tr>
-                </thead>
-                <tbody id="summaryBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="sub-section" id="sub-follow">
-        <div class="card">
-          <div class="card-head">
-            <h3>⏰ متابعة الاستحقاقات والتنبيهات</h3>
-            <span class="spacer"></span>
-            <button class="btn btn-reminder" data-act="bulkSendReminders">🔔 تذكير للمتأخرين</button>
-          </div>
-          <div class="card-body p0">
-            <div class="tbl-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width:40px"><input type="checkbox" class="bulk-check" id="checkAllFollow"></th>
-                    <th>م</th><th>اسم الطالب</th><th>الباقة</th><th>السعر</th>
-                    <th>تاريخ التسجيل</th><th>آخر سداد</th><th>المتبقي</th>
-                    <th>الحالة</th><th>الإجراء المقترح</th>
-                  </tr>
-                </thead>
-                <tbody id="followBody"></tbody>
               </table>
             </div>
           </div>
@@ -893,13 +861,8 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </section>
 
-<!-- ═══════ التحصيل ═══════ -->
+<!-- ═══════ التحصيل (سندات فقط) ═══════ -->
 <section class="section" id="sec-collect">
-  <div class="sub-tabs">
-    <div class="sub-tab active" data-sub="cash">🧾 سندات الاستلام</div>
-    <div class="sub-tab" data-sub="reminder">🔔 التذكيرات</div>
-  </div>
-
   <div class="sub-section active" id="sub-cash">
     <div class="kpi-grid" id="cashKpiGrid"></div>
     <div class="card">
@@ -928,8 +891,16 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </div>
   </div>
+</section>
 
-  <div class="sub-section" id="sub-reminder">
+<!-- ═══════ 🆕 التذكيرات والمتابعة ═══════ -->
+<section class="section" id="sec-reminders">
+  <div class="sub-tabs">
+    <div class="sub-tab active" data-sub="reminder">🔔 التذكير الشهري</div>
+    <div class="sub-tab" data-sub="follow">⏰ متابعة الاستحقاقات</div>
+  </div>
+
+  <div class="sub-section active" id="sub-reminder">
     <div class="reminder-hero">
       <div class="rh-ic">🔔</div>
       <div class="rh-body">
@@ -944,6 +915,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="card">
       <div class="card-head">
         <h3>📋 قائمة الطلاب المستحقين</h3>
+        <span class="sub">محسوبة من الفواتير (FIFO)</span>
         <span class="spacer"></span>
         <button class="btn btn-reminder" data-act="sendAllReminders" id="sendAllBtn">📤 إرسال للجميع</button>
       </div>
@@ -953,7 +925,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
             <thead>
               <tr>
                 <th>#</th><th>اسم الطالب</th><th>الباقة</th>
-                <th>الاشتراك</th><th>التأجيلات</th>
+                <th>الفواتير المفتوحة</th><th>تأجيلات مرحّلة</th>
                 <th>المتبقي</th><th>الحالة</th><th>إجراء</th>
               </tr>
             </thead>
@@ -963,9 +935,35 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </div>
   </div>
+
+  <div class="sub-section" id="sub-follow">
+    <div class="card">
+      <div class="card-head">
+        <h3>⏰ متابعة الاستحقاقات والتنبيهات</h3>
+        <span class="sub">☑️ حدد طلاب ثم أرسل لهم تذكير</span>
+        <span class="spacer"></span>
+        <button class="btn btn-reminder" data-act="bulkSendReminders">🔔 تذكير للمحددين</button>
+      </div>
+      <div class="card-body p0">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px"><input type="checkbox" class="bulk-check" id="checkAllFollow"></th>
+                <th>م</th><th>اسم الطالب</th><th>الباقة</th><th>السعر</th>
+                <th>تاريخ التسجيل</th><th>آخر سداد</th><th>المتبقي</th>
+                <th>الحالة</th><th>الإجراء المقترح</th>
+              </tr>
+            </thead>
+            <tbody id="followBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 
-    <!-- ═══════ 🆕 الفواتير ═══════ -->
+<!-- ═══════ الفواتير + أرصدة الطلاب ═══════ -->
 <section class="section" id="sec-invoices">
   <div class="reminder-hero" style="border-color:rgba(77,157,255,.4);background:linear-gradient(135deg,rgba(77,157,255,.16),rgba(77,157,255,.04))">
     <div class="rh-ic" style="background:linear-gradient(135deg,var(--blue),#2d7be0)">🧾</div>
@@ -982,56 +980,90 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </div>
   </div>
 
-  <div class="kpi-grid" id="invoicesKpiGrid"></div>
+  <div class="sub-tabs">
+    <div class="sub-tab active" data-sub="invlist">🧾 سجل الفواتير</div>
+    <div class="sub-tab" data-sub="summary">💰 أرصدة الطلاب</div>
+  </div>
 
-  <div class="card">
-    <div class="card-head">
-      <h3>🧾 سجل الفواتير</h3>
-      <span class="sub">كل فاتورة = شهر واحد · لا تتغير بعد الإصدار</span>
-      <span class="spacer"></span>
-      <span class="badge blue" id="invoicesCountBadge">0 فاتورة</span>
-      <button class="btn" data-act="exportTable" data-table="invoices">📥 تصدير CSV</button>
-    </div>
-    <div class="card-body">
-      <div class="date-filter" style="gap:8px;flex-wrap:wrap">
-        <label>🔍 تصفية:</label>
-        <select id="invFilterStudent" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
-          <option value="">كل الطلاب</option>
-        </select>
-        <select id="invFilterStatus" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
-          <option value="">كل الحالات</option>
-          <option value="مفتوحة">مفتوحة</option>
-          <option value="جزئية">جزئية</option>
-          <option value="مسددة">مسددة</option>
-          <option value="ملغاة">ملغاة</option>
-        </select>
-        <select id="invFilterMonth" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
-          <option value="">كل الأشهر</option>
-        </select>
+  <div class="sub-section active" id="sub-invlist">
+    <div class="kpi-grid" id="invoicesKpiGrid"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>🧾 سجل الفواتير</h3>
+        <span class="sub">كل فاتورة = شهر واحد · لا تتغير بعد الإصدار</span>
+        <span class="spacer"></span>
+        <span class="badge blue" id="invoicesCountBadge">0 فاتورة</span>
+        <button class="btn" data-act="exportTable" data-table="invoices">📥 تصدير CSV</button>
+      </div>
+      <div class="card-body">
+        <div class="date-filter" style="gap:8px;flex-wrap:wrap">
+          <label>🔍 تصفية:</label>
+          <select id="invFilterStudent" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
+            <option value="">كل الطلاب</option>
+          </select>
+          <select id="invFilterStatus" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
+            <option value="">كل الحالات</option>
+            <option value="مفتوحة">مفتوحة</option>
+            <option value="جزئية">جزئية</option>
+            <option value="مسددة">مسددة</option>
+            <option value="ملغاة">ملغاة</option>
+          </select>
+          <select id="invFilterMonth" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px">
+            <option value="">كل الأشهر</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body p0">
+        <div class="tbl-wrap">
+          <table style="min-width:1100px">
+            <thead>
+              <tr>
+                <th>رقم الفاتورة</th><th>الشهر</th><th>الطالب</th><th>الباقة</th>
+                <th>الاشتراك</th><th>افتتاحي</th><th>مقابلة</th><th>تأجيلات</th>
+                <th>الإجمالي</th><th>المسدد</th><th>المتبقي</th>
+                <th>الحالة</th><th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="invoicesBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
-    <div class="card-body p0">
-      <div class="tbl-wrap">
-        <table style="min-width:1100px">
-          <thead>
-            <tr>
-              <th>رقم الفاتورة</th><th>الشهر</th><th>الطالب</th><th>الباقة</th>
-              <th>الاشتراك</th><th>افتتاحي</th><th>مقابلة</th><th>تأجيلات</th>
-              <th>الإجمالي</th><th>المسدد</th><th>المتبقي</th>
-              <th>الحالة</th><th>إجراء</th>
-            </tr>
-          </thead>
-          <tbody id="invoicesBody"></tbody>
-        </table>
+  </div>
+
+  <div class="sub-section" id="sub-summary">
+    <div class="card">
+      <div class="card-head">
+        <h3>💰 أرصدة الطلاب والمتأخرات</h3>
+        <span class="sub">📌 من الفواتير (FIFO) · ✱ = طالب بدون فواتير (تقديري)</span>
+        <span class="spacer"></span>
+        <button class="btn" data-act="exportTable" data-table="summary">📥 تصدير CSV</button>
+      </div>
+      <div class="card-body p0">
+        <div class="tbl-wrap">
+          <table style="min-width:900px">
+            <thead>
+              <tr>
+                <th>م</th><th>اسم الطالب</th><th>الباقة</th><th>السعر الشهري</th>
+                <th>رصيد افتتاحي</th><th>إجمالي المدفوع</th><th>إجمالي الخصم</th>
+                <th>رسوم التأجيل</th><th>رسوم المقابلة</th><th>عدد الدفعات</th>
+                <th>المستحق</th><th>الرصيد</th><th>المتبقي</th><th>نسبة السداد</th><th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-    <!-- ═══════ المالية الموحدة ═══════ -->
+    <!-- ═══════ المالية الموحدة (+ التقرير الشهري) ═══════ -->
     <section class="section" id="sec-finance">
       <div class="sub-tabs">
         <div class="sub-tab active" data-sub="overview">📊 نظرة عامة</div>
+        <div class="sub-tab" data-sub="monthly">📈 التقرير الشهري</div>
         <div class="sub-tab" data-sub="income">💵 الدخل</div>
         <div class="sub-tab" data-sub="expenses">💸 المصروفات</div>
         <div class="sub-tab" data-sub="charity">🤲 الصدقة</div>
@@ -1042,6 +1074,21 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 
       <div class="sub-section active" id="sub-overview">
         <div class="kpi-grid" id="financeKpiGrid"></div>
+      </div>
+
+      <div class="sub-section" id="sub-monthly">
+        <div class="card">
+          <div class="card-head">
+            <h3>📊 التقرير الشهري</h3>
+            <span class="sub">ملخص شامل للحركة المالية في شهر محدد</span>
+            <span class="spacer"></span>
+            <select id="reportMonth" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;outline:none"></select>
+            <button class="btn btn-print" data-act="printReport" style="padding:9px 14px;font-size:13px">🖨️ طباعة التقرير</button>
+          </div>
+          <div class="card-body" id="reportBody">
+            <div class="empty"><div class="e-ic">📊</div><p>جاري التحميل...</p></div>
+          </div>
+        </div>
       </div>
 
       <div class="sub-section" id="sub-income">
@@ -1159,22 +1206,6 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
               </table>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════ التقرير الشهري ═══════ -->
-    <section class="section" id="sec-report">
-      <div class="card">
-        <div class="card-head">
-          <h3>📊 التقرير الشهري</h3>
-          <span class="sub">ملخص شامل للحركة المالية في شهر محدد</span>
-          <span class="spacer"></span>
-          <select id="reportMonth" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;outline:none"></select>
-          <button class="btn btn-print" data-act="printReport" style="padding:9px 14px;font-size:13px">🖨️ طباعة التقرير</button>
-        </div>
-        <div class="card-body" id="reportBody">
-          <div class="empty"><div class="e-ic">📊</div><p>جاري التحميل...</p></div>
         </div>
       </div>
     </section>
@@ -1387,7 +1418,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbx7x3sm2UkPMS3zBK8m-gu9jz8caElJUH259O0LcBYeSSo5d3PzKOO7nG1xvAUtXrQI/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxA9plgWQlbVmERfPEpLqu2ywTlQ5RfnZ7hIOeei62CuPP2WKCAGU-64A9iTUwFlMRE/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
@@ -1564,17 +1595,17 @@ function hydrate(raw){
     alertDays: Number(s['عدد أيام التنبيه قبل الاستحقاق'])||5,
     lateDays: Number(s['حد التأخر بالأيام'])||1, currency: 'ج.م'
   };
-STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','type')).map(p => {
-  const domesticPrice = Number(val(p,'السعر داخل مصر','السعر الشهري','price'))||0;
-  const foreignPrice  = Number(val(p,'السعر خارج مصر','priceForeign'))||domesticPrice;
-  return {
-    type: Number(val(p,'نوع الباقة','type'))||0,
-    price: domesticPrice,
-    priceForeign: foreignPrice,
-    sessions: Number(val(p,'عدد الحلقات','sessions'))||0,
-    note: val(p,'ملاحظات','note')||'—'
-  };
-});
+  STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','type')).map(p => {
+    const domesticPrice = Number(val(p,'السعر داخل مصر','السعر الشهري','price'))||0;
+    const foreignPrice  = Number(val(p,'السعر خارج مصر','priceForeign'))||domesticPrice;
+    return {
+      type: Number(val(p,'نوع الباقة','type'))||0,
+      price: domesticPrice,
+      priceForeign: foreignPrice,
+      sessions: Number(val(p,'عدد الحلقات','sessions'))||0,
+      note: val(p,'ملاحظات','note')||'—'
+    };
+  });
   STATE.opening = (raw.opening || []).filter(r => numField(r,'المبلغ') > 0);
   STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name')).map((s,i) => {
     const pkg = Number(val(s,'نوع الباقة','pkg'))||0;
@@ -1591,7 +1622,7 @@ STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','typ
       email: val(s,'البريد الإلكتروني','email')||'',
       address: val(s,'العنوان','address')||'',
       sType: val(s,'نوع الحلقة','sType')||'حفظ',
-      schedule: val(s,'مواعيد الحلقات','مواعيد الحلقات','schedule')||'',
+      schedule: val(s,'مواعيد الحلقات','schedule')||'',
       pkg, price: sheetPrice || pkgPrice,
       reg: regDate,
       dueDay: Number(val(s,'يوم الاستحقاق','dueDay'))||0,
@@ -1637,21 +1668,16 @@ STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','typ
   STATE.emailLog = (raw.emailLog || []).filter(r => val(r,'المستلم') || val(r,'نوع الرسالة'));
 
   STATE.reports = (raw.reports || []).filter(r => val(r,'اسم الطالب')).map(r => {
-    // ✅ الافتراضي بيشمل كل الحقول الجديدة — عشان الحفظ/الطباعة/الـ prefill
     let sessionDetails = {
       type: val(r,'نوع الحلقة') || 'حفظ',
-      items: [],
-      nextItems: [],
-      learned: [],
-      tajweedText: '',
-      nextLessonText: ''
+      items: [], nextItems: [], learned: [],
+      tajweedText: '', nextLessonText: ''
     };
     const rawDetails = val(r,'تفاصيل الحلقة');
     if(rawDetails){
       try {
         const parsed = JSON.parse(rawDetails);
         if(parsed && Array.isArray(parsed.items)){
-          // ✅ الحفاظ على كل الحقول الجديدة من الـ JSON
           sessionDetails = {
             type: parsed.type || val(r,'نوع الحلقة') || 'حفظ',
             items: parsed.items,
@@ -1670,14 +1696,7 @@ STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','typ
           if(oldType === 'قراءة') return { surah: p[0]||'' };
           return { surah: p[0]||'', rating: p[1]||'', note: p[2]||'' };
         });
-        sessionDetails = {
-          type: oldType,
-          items,
-          nextItems: [],
-          learned: [],
-          tajweedText: '',
-          nextLessonText: ''
-        };
+        sessionDetails = { type: oldType, items, nextItems: [], learned: [], tajweedText: '', nextLessonText: '' };
       }
     }
     return {
@@ -1696,11 +1715,39 @@ STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','typ
       postponeFee: numField(r,'رسوم التأجيل'),
       note: val(r,'ملاحظات')||'',
       sendStatus: val(r,'حالة الإرسال')||'',
+      invoiceNo: String(val(r,'رقم الفاتورة') || '').trim(),   // 🆕 v11.4 — ختم الفاتورة من الباك
       vacationStart: toISODate(val(r,'من تاريخ'))||'',
       vacationEnd: toISODate(val(r,'إلى تاريخ'))||'',
       vacationReason: val(r,'سبب الأجازة')||''
     };
   });
+
+  // 🆕 v11.4 — الفواتير لازم تتقري قبل computeSummary (هي مصدر الرصيد)
+  STATE.invoices = (raw.invoices || []).map(inv => ({
+    no:          String(inv['رقم الفاتورة'] || '').trim(),
+    issueDate:   toISODate(inv['تاريخ الإصدار']),
+    monthKey:    String(inv['شهر الفاتورة'] || '').trim().slice(0, 7),   // لو الشيت حوّلها لتاريخ
+    student:     String(inv['اسم الطالب'] || '').trim(),
+    studentId:   String(inv['معرّف الطالب'] || ''),
+    pkg:         String(inv['الباقة'] || ''),
+    sub:         Number(inv['سعر الاشتراك']) || 0,
+    opening:     Number(inv['رصيد افتتاحي']) || 0,
+    interview:   Number(inv['رسوم المقابلة']) || 0,
+    ppCount:     Number(inv['عدد التأجيلات']) || 0,
+    ppFees:      Number(inv['رسوم التأجيل']) || 0,
+    ppNumbers:   String(inv['أرقام التأجيلات'] || ''),
+    total:       Number(inv['إجمالي الفاتورة']) || 0,
+    paid:        Number(inv['المسدد']) || 0,
+    remaining:   Number(inv['المتبقي']) || 0,
+    status:      String(inv['الحالة'] || 'مفتوحة'),
+    note:        String(inv['ملاحظات'] || '')
+  }));
+
+  STATE.billing = {
+    reminderDay:      Number((raw.billing || {}).reminderDay) || 25,
+    postponeFee:      Number((raw.billing || {}).postponeFee) || 80,
+    currentBillMonth: String((raw.billing || {}).currentBillMonth || '')
+  };
 
   STATE.summary = computeSummary();
   STATE.follow = computeFollow();
@@ -1709,103 +1756,114 @@ STATE.packages = (raw.packages||[]).filter(p => val(p,'نوع الباقة','typ
     if (sm) s.lastPay = sm.last;
   });
   rebuildTotals();
-  // 🆕 v11.0 — قراءة الفواتير
-STATE.invoices = (raw.invoices || []).map(inv => ({
-  no:          String(inv['رقم الفاتورة'] || '').trim(),
-  issueDate:   toISODate(inv['تاريخ الإصدار']),
-  monthKey:    String(inv['شهر الفاتورة'] || '').trim(),
-  student:     String(inv['اسم الطالب'] || '').trim(),
-  studentId:   String(inv['معرّف الطالب'] || ''),
-  pkg:         String(inv['الباقة'] || ''),
-  sub:         Number(inv['سعر الاشتراك']) || 0,
-  opening:     Number(inv['رصيد افتتاحي']) || 0,
-  interview:   Number(inv['رسوم المقابلة']) || 0,
-  ppCount:     Number(inv['عدد التأجيلات']) || 0,
-  ppFees:      Number(inv['رسوم التأجيل']) || 0,
-  ppNumbers:   String(inv['أرقام التأجيلات'] || ''),
-  total:       Number(inv['إجمالي الفاتورة']) || 0,
-  paid:        Number(inv['المسدد']) || 0,
-  remaining:   Number(inv['المتبقي']) || 0,
-  status:      String(inv['الحالة'] || 'مفتوحة'),
-  note:        String(inv['ملاحظات'] || '')
-}));
-
-STATE.billing = {
-  reminderDay:      Number((raw.billing || {}).reminderDay) || 25,
-  postponeFee:      Number((raw.billing || {}).postponeFee) || 80,
-  currentBillMonth: String((raw.billing || {}).currentBillMonth || '')
-};
   STATE_REMINDER.hasAuto = !!raw.hasAutoReminder;
 }
 
-function splitPostponesFrontend(studentName) {
-  const receipts = STATE.receipts.filter(r => r.student === studentName);
-  const lastPaymentDate = receipts.length
-    ? receipts.map(r => r.date).filter(Boolean).sort().pop() : null;
-  const allPostpones = STATE.reports.filter(r => r.student === studentName && r.status === 'مؤجل');
-  const today = new Date();
-  const currentIdx = today.getFullYear() * 12 + today.getMonth();
-  let lastPaymentIdx = -1;
-  if (lastPaymentDate) {
-    const lp = lastPaymentDate.split('-').map(Number);
-    lastPaymentIdx = lp[0] * 12 + (lp[1] - 1);
-  }
-  const oldPostpones = [];
-  const newPostpones = [];
-  allPostpones.forEach(r => {
-    const postponeDate = toISODate(r.date);
-    let isDeferred = false;
-    if (lastPaymentDate && postponeDate >= lastPaymentDate && currentIdx <= lastPaymentIdx) {
-      isDeferred = true;
-    }
-    const fee = r.postponeFee || POSTPONE_FEE;
-    const entry = {
-      dayName: getArabicDayName(postponeDate),
-      originalDate: postponeDate,
-      postponeDate: toISODate(r.postponeDate),
-      fee: fee,
-      reportNo: r.no
-    };
-    if (isDeferred) newPostpones.push(entry);
-    else oldPostpones.push(entry);
+/* ══════════════════════════════════════════════════════════════════ */
+/* 🆕 v11.4 — مصدر واحد لرصيد الطالب: الفواتير                       */
+/* calcDue يُستخدم فقط كـ fallback لطالب مالوش أي فاتورة لسه          */
+/* ══════════════════════════════════════════════════════════════════ */
+
+// الفاتورة متأخرة لو عدّى أول يوم في شهرها + أيام السماح (حد التأخر بالأيام من الإعدادات)
+function isInvoiceOverdue(inv, today){
+  if (!inv || inv.status === 'ملغاة' || inv.remaining <= 0.001) return false;
+  const [y, m] = String(inv.monthKey || '').split('-').map(Number);
+  if (!y || !m) return false;
+  const grace = Math.max(0, Number(STATE.settings.lateDays) || 0);
+  const deadline = new Date(y, m - 1, 1 + grace, 23, 59, 59);
+  return (today || new Date()) > deadline;
+}
+
+// تجميع البيانات مرة واحدة بدل filter لكل طالب
+function buildBalanceContext(){
+  const ctx = { receiptsBy:{}, invoicesBy:{}, postponesBy:{} };
+  const push = (map, key, item) => { (map[key] || (map[key] = [])).push(item); };
+
+  STATE.receipts.forEach(r => push(ctx.receiptsBy, r.student, r));
+  STATE.reports.forEach(r => { if (r.status === 'مؤجل') push(ctx.postponesBy, r.student, r); });
+  STATE.invoices.forEach(inv => {
+    if (inv.status === 'ملغاة') return;
+    push(ctx.invoicesBy, inv.student, inv);
   });
+  Object.values(ctx.invoicesBy).forEach(list =>
+    list.sort((a, b) => String(a.monthKey).localeCompare(String(b.monthKey)))
+  );
+  return ctx;
+}
+
+/** ⭐ المصدر الوحيد لرصيد الطالب في النظام كله */
+function computeStudentBalance(s, ctx){
+  ctx = ctx || buildBalanceContext();
+  const today     = new Date();
+  const receipts  = ctx.receiptsBy[s.name] || [];
+  const paid      = receipts.reduce((a, r) => a + (r.paid || 0), 0);
+  const disc      = receipts.reduce((a, r) => a + (r.disc || 0), 0);
+  const last      = receipts.map(r => r.date).filter(Boolean).sort().pop() || '';
+  const postponed = ctx.postponesBy[s.name] || [];
+  const invoices  = ctx.invoicesBy[s.name] || [];
+
+  const base = { paid, disc, count: receipts.length, last, postponedCount: postponed.length, invoices };
+
+  // ✅ المسار الأساسي: الطالب عنده فواتير
+  if (invoices.length) {
+    // نفس منطق الباك: التأجيل "مرحّل" لو لسه ما اتختمش برقم فاتورة
+    const deferred        = postponed.filter(r => !r.invoiceNo);
+    const openInvoices    = invoices.filter(i => i.remaining > 0.001);
+    const overdueInvoices = openInvoices.filter(i => isInvoiceOverdue(i, today));
+    const due             = invoices.reduce((a, i) => a + i.total, 0);
+    const remaining       = openInvoices.reduce((a, i) => a + i.remaining, 0);
+    const state = remaining <= 0.001 ? 'منتظم'
+                : overdueInvoices.length ? 'متأخر'
+                : 'مستحق';
+    return {
+      ...base,
+      source: 'invoices', estimated: false,
+      due, remaining,
+      credit: Math.max(0, paid + disc - due),
+      billedPostponeFees: invoices.reduce((a, i) => a + (i.ppFees || 0), 0),
+      deferredPostpones: deferred,
+      deferredFees: deferred.reduce((a, r) => a + (r.postponeFee || POSTPONE_FEE), 0),
+      openInvoices, overdueInvoices, state
+    };
+  }
+
+  // ⚠️ Fallback: طالب مالوش فواتير لسه → حساب تقديري
+  const allPPFees = postponed.reduce((a, r) => a + (r.postponeFee || POSTPONE_FEE), 0);
+  const calc = calcDue({
+    price: s.price, subStartISO: s.subStart, regDateISO: s.reg,
+    openingBalance: s.openingBalance, interviewFee: s.interviewFee,
+    postponeFees: allPPFees, paid, disc
+  });
+  let state = '—';
+  if (calc.due > 0) state = calc.remaining <= 0 ? 'منتظم' : calc.isLate ? 'متأخر' : 'مستحق';
   return {
-    lastPaymentDate, lastPaymentIdx, currentIdx, oldPostpones, newPostpones,
-    oldPostponeFees: oldPostpones.reduce((a, p) => a + p.fee, 0),
-    newPostponeFees: newPostpones.reduce((a, p) => a + p.fee, 0)
+    ...base,
+    source: 'estimate', estimated: true,
+    due: calc.due, remaining: calc.remaining,
+    credit: Math.max(0, paid + disc - calc.due),
+    billedPostponeFees: allPPFees,
+    deferredPostpones: [], deferredFees: 0,
+    openInvoices: [], overdueInvoices: [], state
   };
 }
 
 function computeSummary(){
+  const ctx = buildBalanceContext();
   return STATE.students.map((s, i) => {
-    const payments = STATE.receipts.filter(r => r.student === s.name);
-    const paid = payments.reduce((a,r) => a + r.paid, 0);
-    const disc = payments.reduce((a,r) => a + (r.disc || 0), 0);
-    const last = payments.length ? payments.map(p => p.date).filter(Boolean).sort().pop() || '' : '';
-    const split = splitPostponesFrontend(s.name);
-    const calc = calcDue({
-      price: s.price, subStartISO: s.subStart, regDateISO: s.reg,
-      openingBalance: s.openingBalance, interviewFee: s.interviewFee,
-      postponeFees: split.oldPostponeFees, paid, disc
-    });
-    let state = '—';
-    if (calc.due > 0) {
-      if (calc.remaining <= 0) state = 'منتظم';
-      else if (calc.isLate) state = 'متأخر';
-      else state = 'مستحق';
-    }
+    const b = computeStudentBalance(s, ctx);
     return {
-      id: i + 1, name: s.name, pkg: s.pkg, price: s.price, reg: s.reg,
+      id: i + 1, name: s.name, pkg: s.pkg, price: s.price, reg: s.reg, subStart: s.subStart,
       openingBalance: s.openingBalance || 0, interviewFee: s.interviewFee || 0,
-      paid, disc, settled: paid + disc, count: payments.length, last,
-      due: calc.due, remaining: calc.remaining, remainingCurrent: calc.remainingCurrent,
-      months: calc.months, monthsCurrent: calc.monthsCurrent,
-      currentSubDue: calc.currentSubDue, nextSubDue: calc.nextSubDue,
-      subStart: calc.subStartISO, isReminderPeriod: calc.isReminderPeriod, isLate: calc.isLate,
-      postponeFees: split.oldPostponeFees, newPostponeFees: split.newPostponeFees,
-      oldPostpones: split.oldPostpones, newPostpones: split.newPostpones,
-      postponedCount: split.oldPostpones.length + split.newPostpones.length,
-      lastPaymentDate: split.lastPaymentDate, state
+      paid: b.paid, disc: b.disc, settled: b.paid + b.disc, count: b.count, last: b.last,
+      lastPaymentDate: b.last,
+      due: b.due, remaining: b.remaining, credit: b.credit,
+      postponeFees: b.billedPostponeFees,
+      newPostponeFees: b.deferredFees,
+      deferredPostpones: b.deferredPostpones,
+      postponedCount: b.postponedCount,
+      invoices: b.invoices, openInvoices: b.openInvoices, overdueInvoices: b.overdueInvoices,
+      isLate: b.state === 'متأخر',
+      state: b.state, source: b.source, estimated: b.estimated
     };
   });
 }
@@ -1813,11 +1871,20 @@ function computeSummary(){
 function computeFollow(){
   return STATE.summary.map((s, i) => {
     let action = '—';
-    if (s.state === 'منتظم') action = 'لا إجراء — منتظم';
-    else if (s.state === 'مستحق') action = 'إشعار ودّي — فترة 25→1';
-    else if (s.state === 'متأخر') action = 'اتصال ومتابعة عاجلة';
-    return { id: i + 1, name: s.name, pkg: s.pkg, price: s.price,
-      reg: s.reg, last: s.last, remaining: s.remaining, state: s.state, action };
+    if (s.state === 'منتظم') {
+      action = s.newPostponeFees > 0
+        ? `لا إجراء — ${fmt(s.newPostponeFees)} ج.م تأجيلات مرحّلة للفاتورة القادمة`
+        : 'لا إجراء — منتظم';
+    } else if (s.state === 'مستحق') {
+      action = 'إشعار ودّي — الفاتورة لم يحل موعدها';
+    } else if (s.state === 'متأخر') {
+      action = `اتصال ومتابعة عاجلة — ${s.overdueInvoices.length || 1} فاتورة متأخرة`;
+    }
+    if (s.estimated && s.state !== '—') action += ' (تقديري)';
+    return {
+      id: i + 1, name: s.name, pkg: s.pkg, price: s.price,
+      reg: s.reg, last: s.last, remaining: s.remaining, state: s.state, action
+    };
   });
 }
 
@@ -2261,84 +2328,21 @@ function renderStudentRegistrationPreview(form){
   box.innerHTML = rows.join('') + `<div class="sp-meta">📅 <b>بداية الاشتراك:</b> ${ssMonthLabel}<br>🔔 <b>أول تذكير تلقائي متوقع:</b> ${firstReminder}<br>${scenarioLabel}</div>`;
 }
 
+/** 🆕 v11.4 — بيانات السند من نفس مصدر الرصيد (الفواتير) */
 function computeDueDetails(name){
-  const s = STATE.students.find(x => x.name === name);
-  if(!s) return null;
-  const payments = STATE.receipts.filter(r => r.student === name);
-  const paid = payments.reduce((a,r) => a + r.paid, 0);
-  const disc = payments.reduce((a,r) => a + (r.disc || 0), 0);
-  const postponed = STATE.reports.filter(r => r.student === name && r.status === 'مؤجل');
-  const postponeFees = postponed.reduce((a,r) => a + (r.postponeFee || POSTPONE_FEE), 0);
-  const calc = calcDue({
-    price: s.price, subStartISO: s.subStart, regDateISO: s.reg,
-    openingBalance: s.openingBalance, interviewFee: s.interviewFee,
-    postponeFees, paid, disc
-  });
-  return { ...calc, postponeCount: postponed.length, postponeFees, price: s.price, paid, disc };
-}
-
-function renderDuePreview(form, name){
-  const box = form.querySelector('[data-due-preview]');
-  if(!box) return;
-  const content = box.querySelector('#dsContent');
-  if(!content) return;
-  if(!name){
-    content.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:10px">اختر الطالب لعرض التفاصيل</div>';
-    return;
-  }
-  const d = computeDueDetails(name);
-  if(!d){ content.innerHTML = '<div style="color:var(--red);font-size:13px;text-align:center;padding:10px">⚠️ الطالب غير موجود</div>'; return; }
-
-  // توزيع المبالغ المدفوعة والخصومات على الشهور القديمة أولاً
-  let availablePayment = d.paid + d.disc;
-  
-  const unpaidOpening = Math.max(0, d.opening - availablePayment);
-  availablePayment = Math.max(0, availablePayment - d.opening);
-
-  const unpaidInterview = Math.max(0, d.interview - availablePayment);
-  availablePayment = Math.max(0, availablePayment - d.interview);
-
-  const unpaidCurrent = Math.max(0, d.currentSubDue - availablePayment);
-  availablePayment = Math.max(0, availablePayment - d.currentSubDue);
-
-  const unpaidNext = Math.max(0, d.nextSubDue - availablePayment);
-  availablePayment = Math.max(0, availablePayment - d.nextSubDue);
-
-  const unpaidPostpone = Math.max(0, d.postponeFees - availablePayment);
-  
-  const rows = [];
-  if(unpaidOpening > 0) rows.push(`<div class="ds-row"><span class="k">🏁 رصيد افتتاحي غير مسدد</span><span class="v">${fmt(unpaidOpening)} ج.م</span></div>`);
-  
-  if(unpaidCurrent > 0) {
-    rows.push(`<div class="ds-row"><span class="k">📅 اشتراك ${escapeHtml(d.currentSubLabel)}</span><span class="v">${fmt(unpaidCurrent)} ج.م</span></div>`);
-  }
-  
-  if(d.isReminderPeriod && unpaidNext > 0) {
-    rows.push(`<div class="ds-row"><span class="k">🔔 اشتراك ${escapeHtml(d.nextSubLabel)} (قادم)</span><span class="v" style="color:var(--purple)">+ ${fmt(unpaidNext)} ج.م</span></div>`);
-  }
-  
-  if(unpaidPostpone > 0) {
-    rows.push(`<div class="ds-row"><span class="k">⏸️ رسوم التأجيل غير المسددة</span><span class="v" style="color:var(--gold)">${fmt(unpaidPostpone)} ج.م</span></div>`);
-  }
-  
-  if(unpaidInterview > 0) {
-    rows.push(`<div class="ds-row"><span class="k">🎯 رسوم المقابلة الفنية</span><span class="v">${fmt(unpaidInterview)} ج.م</span></div>`);
-  }
-
-  if (d.remaining <= 0 && rows.length === 0) {
-     content.innerHTML = '<div style="color:var(--brand);font-size:13px;text-align:center;padding:10px;font-weight:bold">✅ الطالب مسدد بالكامل</div>';
-     return;
-  }
-
-  rows.push(`<div class="ds-row ds-total"><span class="k">⏳ المتبقي الإجمالي على الطالب</span><span class="v">${fmt(d.remaining)} ج.م</span></div>`);
-  
-  if (d.paid > 0 || d.disc > 0) {
-    rows.push(`<div style="font-size:11px;color:var(--text3);text-align:center;margin-top:8px;border-top:1px dashed var(--border-s);padding-top:8px">
-      إجمالي المدفوع سابقاً: ${fmt(d.paid)} ج.م | إجمالي الخصم: ${fmt(d.disc)} ج.م
-    </div>`);
-  }
-
-  content.innerHTML = rows.join('');
+  const sm = STATE.summary.find(x => x.name === name);
+  const s  = STATE.students.find(x => x.name === name);
+  if (!sm || !s) return null;
+  const oldest = (sm.openInvoices || [])[0];
+  return {
+    due: sm.due, remaining: sm.remaining, paid: sm.paid, disc: sm.disc, credit: sm.credit,
+    newPostponeFees: sm.newPostponeFees,
+    openInvoices: sm.openInvoices || [],
+    estimated: sm.estimated,
+    price: s.price,
+    // الفترة الافتراضية للسند = أقدم فاتورة مفتوحة
+    subStartISO: oldest ? `${oldest.monthKey}-01` : (s.subStart || '')
+  };
 }
 
 function openForm(key){
@@ -3060,229 +3064,142 @@ function investCalc(name){
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 4 — Reminder System */
 /* ══════════════════════════════════════════════════════════════════ */
-// 🆕 v11.0 — حساب بيانات التذكير من الفواتير (FIFO)
+/** 🆕 v11.4 — بيانات التذكير من STATE.summary (نفس المصدر) */
 function computeReminderData(){
   const now = new Date();
-  const nowIdx = now.getFullYear() * 12 + now.getMonth();
-  const isReminderPeriod = now.getDate() >= (STATE.billing.reminderDay || 25);
-  const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const nextMonthLabel = `${AR_MONTHS[nextMonthDate.getMonth()]} ${nextMonthDate.getFullYear()}`;
+  const reminderDay = STATE.billing.reminderDay || REMINDER_DAY;
+  const isReminderPeriod = now.getDate() >= reminderDay;
+  const smBy = {};
+  STATE.summary.forEach(s => { smBy[s.name] = s; });
 
   return STATE.students
     .filter(s => s.status !== 'موقوف' && s.email)
     .map(s => {
-      // 1) جلب فواتير الطالب (غير الملغاة) مرتبة بالأقدم
-      const studentInvoices = STATE.invoices
-        .filter(inv => inv.student === s.name && inv.status !== 'ملغاة')
-        .sort((a, b) => a.monthKey.localeCompare(b.monthKey));
-
-      // 2) الفواتير المفتوحة (عليها متبقي)
-      const openInvoices = studentInvoices.filter(inv => inv.remaining > 0.001);
-      const totalRemaining = openInvoices.reduce((a, inv) => a + inv.remaining, 0);
-
-      // 3) التأجيلات اللي لسه ما اتفوترتش
-      const deferredPostpones = STATE.reports.filter(r =>
-        r.student === s.name &&
-        r.status === 'مؤجل' &&
-        !STATE.invoices.some(inv =>
-          inv.student === s.name &&
-          (inv.ppNumbers || '').includes(`#${r.no}`)
-        )
-      );
-      const newPostponeFees = deferredPostpones.reduce((a, r) => a + (r.postponeFee || 80), 0);
-
-      // 4) حساب إجمالي المدفوع + الخصم
-      const payments = STATE.receipts.filter(r => r.student === s.name);
-      const paid = payments.reduce((a, r) => a + r.paid, 0);
-      const disc = payments.reduce((a, r) => a + (r.disc || 0), 0);
-      const invoicedTotal = studentInvoices.reduce((a, inv) => a + inv.total, 0);
-      const credit = Math.max(0, (paid + disc) - invoicedTotal);
-
-      // 5) آخر فاتورة = أساس "الشهر القادم"
-      const lastInvIdx = studentInvoices.length
-        ? (() => {
-            const mk = studentInvoices[studentInvoices.length - 1].monthKey;
-            const [y, m] = mk.split('-').map(Number);
-            return y * 12 + (m - 1);
-          })()
-        : -1;
-      const nextUnpaidLabel = lastInvIdx >= 0
-        ? monthLabelFromIdx(lastInvIdx + 1)
-        : nextMonthLabel;
-
-      // 6) آخر سداد
-      const lastPaymentDate = payments.map(p => p.date).filter(Boolean).sort().pop() || '';
-
-      // 7) تحديد الحالة
-      const isPaid = totalRemaining <= 0.001 && newPostponeFees === 0;
-      const isLate = totalRemaining > 0 && studentInvoices.some(inv =>
-        inv.remaining > 0 && inv.monthKey < currentMonthISO()
-      );
-      const state = isPaid ? 'منتظم' : isLate ? 'متأخر' : 'مستحق';
-
-      // 8) استخراج تفاصيل الفاتورة الأحدث (للعرض في الجدول)
-      const latestInv = openInvoices[openInvoices.length - 1] || studentInvoices[studentInvoices.length - 1];
-
+      const b = smBy[s.name];
+      if (!b) return null;
+      const isPaid = b.remaining <= 0.001;
       return {
         name: s.name, pkg: s.pkg, email: s.email, price: s.price,
-        opening: s.openingBalance || 0,
-        interview: s.interviewFee || 0,
-        // 🆕 بيانات الفواتير
-        invoices: studentInvoices,
-        openInvoices,
-        remaining: totalRemaining,
-        credit,
-        newPostponeFees,
-        deferredPostpones,
-        nextUnpaidLabel,
-        latestInvoiceNo: latestInv?.no || '',
-        latestInvoiceMonth: latestInv?.monthKey || '',
-        // 🆕 التوافق مع الكود القديم
-        paid, disc,
-        due: invoicedTotal,
-        isPaid, isLate, isReminderPeriod,
-        onlyNextMonthDue: totalRemaining <= 0 && newPostponeFees > 0,
-        lastPaymentDate,
-        state,
-        // ⚠️ الحقول القديمة (للتوافق مع renderReminder القديم)
-        months: studentInvoices.length,
-        monthsCurrent: 0,
-        currentSubDue: latestInv?.sub || 0,
-        nextSubDue: 0,
-        totalSubDue: studentInvoices.reduce((a, inv) => a + inv.sub, 0),
-        currentSubLabel: latestInv ? monthLabelFromIdx((() => {
-          const [y, m] = latestInv.monthKey.split('-').map(Number);
-          return y * 12 + (m - 1);
-        })()) : '',
-        nextSubLabel: '',
-        oldPostponeFees: studentInvoices.reduce((a, inv) => a + inv.ppFees, 0),
-        oldPostpones: [],
-        newPostpones: deferredPostpones.map(r => ({
-          dayName: getArabicDayName(r.date),
-          originalDate: r.date,
-          postponeDate: r.postponeDate,
-          fee: r.postponeFee || 80,
-          reportNo: r.no
-        })),
-        postponeFees: studentInvoices.reduce((a, inv) => a + inv.ppFees, 0) + newPostponeFees,
-        postponedCount: deferredPostpones.length,
-        postponedDetails: deferredPostpones,
-        subStartISO: s.subStart,
-        skipAutoBecauseFutureStart: false,
-        currentMonthLabel: AR_MONTHS[now.getMonth()] + ' ' + now.getFullYear(),
-        nextMonthLabel,
-        targetMonthLabel: nextMonthLabel,
-        remainingCurrent: totalRemaining
+        remaining: b.remaining, credit: b.credit, paid: b.paid, disc: b.disc, due: b.due,
+        newPostponeFees: b.newPostponeFees, deferredPostpones: b.deferredPostpones,
+        openInvoices: b.openInvoices, overdueInvoices: b.overdueInvoices,
+        isPaid, isLate: b.state === 'متأخر', state: b.state,
+        needsAction: !isPaid || b.newPostponeFees > 0,
+        isReminderPeriod, reminderDay,
+        lastPaymentDate: b.last, estimated: b.estimated
       };
-    });
+    })
+    .filter(Boolean);
 }
 
 function renderReminder(){
   try {
-    if (!Array.isArray(STATE.invoices)) STATE.invoices = [];
-    if (!STATE.billing) STATE.billing = { reminderDay: 25, postponeFee: 80, currentBillMonth: '' };
-    
     const data = computeReminderData();
-    const isReminderPeriod = data.length ? data[0].isReminderPeriod : (new Date().getDate() >= REMINDER_DAY);
-    const nextMonthLabel = data.length ? data[0].nextMonthLabel : (() => { 
-      const n = new Date(); 
-      const d = new Date(n.getFullYear(), n.getMonth()+1, 1); 
-      return `${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`; 
-    })();
-    
-    const due = data.filter(d => !d.isPaid || d.newPostponeFees > 0);
-    const totalDue = due.reduce((a,d) => a + (d.remaining || 0), 0);
-    const totalCurrentSub = due.reduce((a,d) => a + (d.currentSubDue || 0), 0);
-    const totalNextSub = due.reduce((a,d) => a + (d.nextSubDue || 0), 0);
-    const totalOldPostpone = due.reduce((a,d) => a + (d.oldPostponeFees || 0), 0);
-    const totalNewPostpone = due.reduce((a,d) => a + (d.newPostponeFees || 0), 0);
-    const totalInterview = due.reduce((a,d) => a + (d.interview || 0), 0);
+    const now = new Date();
+    const reminderDay = STATE.billing.reminderDay || REMINDER_DAY;
+    const isReminderPeriod = now.getDate() >= reminderDay;
     const auto = STATE_REMINDER.hasAuto;
-    
+    const monthLabelOf = (mk) => {
+      const [y, m] = String(mk || '').split('-').map(Number);
+      return (y && m) ? `${AR_MONTHS[m - 1]} ${y}` : '—';
+    };
+
+    // ═══ KPIs ═══
+    const needs            = data.filter(d => d.needsAction);
+    const lateCount        = data.filter(d => d.isLate).length;
+    const paidCount        = data.filter(d => d.isPaid && d.newPostponeFees === 0).length;
+    const totalRemaining   = data.reduce((a, d) => a + d.remaining, 0);
+    const overdueRemaining = data.reduce((a, d) => a + d.overdueInvoices.reduce((x, i) => x + i.remaining, 0), 0);
+    const openInvCount     = data.reduce((a, d) => a + d.openInvoices.length, 0);
+    const totalDeferred    = data.reduce((a, d) => a + d.newPostponeFees, 0);
+    const totalCredit      = data.reduce((a, d) => a + d.credit, 0);
+
     const kpis = [
-      { ic:'👥', lbl:'إجمالي الطلاب', val: fmt(data.length), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'طالب' },
-      { ic:'⏳', lbl:'مستحق عليهم', val: fmt(due.filter(d => d.remaining > 0).length), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'طالب' },
-      { ic:'✅', lbl:'مسددون', val: fmt(data.filter(d => d.isPaid && d.newPostponeFees === 0).length), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'طالب' },
-      { ic:'💵', lbl:'إجمالي المستحق', val: money(totalDue), c:'var(--red)', bg:'rgba(255,107,107,.12)', tr:'مستحق' },
-      { ic:'📅', lbl:'الاشتراك', val: money(totalCurrentSub), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'اشتراك' },
-      { ic:'🔔', lbl:`اشتراك ${nextMonthLabel}`, val: money(totalNextSub), c:'var(--purple)', bg:'rgba(167,139,250,.12)', tr:'قادم' },
-      { ic:'⏸️', lbl:'رسوم تأجيل مستحقة', val: money(totalOldPostpone), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'مستحق' },
-      { ic:'📋', lbl:'رسوم تأجيل مرحّلة', val: money(totalNewPostpone), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'مرحّل' },
-      { ic:'🎯', lbl:'رسوم المقابلة', val: money(totalInterview), c:'var(--purple)', bg:'rgba(167,139,250,.12)', tr:'مقابلة' }
+      { ic:'👥', lbl:'طلاب لهم بريد',          val: fmt(data.length),       c:'var(--blue)',   bg:'rgba(77,157,255,.12)',  tr:'طالب' },
+      { ic:'🔔', lbl:'يحتاجون تذكير',          val: fmt(needs.length),      c:'var(--gold)',   bg:'rgba(245,181,68,.12)',  tr:'طالب' },
+      { ic:'⚠️', lbl:'متأخرون',                val: fmt(lateCount),         c: lateCount ? 'var(--red)' : 'var(--text3)', bg: lateCount ? 'rgba(255,107,107,.12)' : 'rgba(107,125,146,.12)', tr:'طالب' },
+      { ic:'✅', lbl:'منتظمون',                val: fmt(paidCount),         c:'var(--brand)',  bg:'rgba(45,212,167,.12)',  tr:'طالب' },
+      { ic:'💵', lbl:'إجمالي المتبقي',         val: money(totalRemaining),  c:'var(--red)',    bg:'rgba(255,107,107,.12)', tr:'فواتير' },
+      { ic:'🔴', lbl:'فواتير فات موعدها',      val: money(overdueRemaining),c:'var(--red)',    bg:'rgba(255,107,107,.12)', tr:'متأخر' },
+      { ic:'🧾', lbl:'فواتير مفتوحة',          val: fmt(openInvCount),      c:'var(--blue)',   bg:'rgba(77,157,255,.12)',  tr:'فاتورة' },
+      { ic:'⏸️', lbl:'تأجيلات مرحّلة',         val: money(totalDeferred),   c:'var(--gold)',   bg:'rgba(245,181,68,.12)',  tr:'للفاتورة القادمة' },
+      { ic:'💰', lbl:'أرصدة دائنة',            val: money(totalCredit),     c:'var(--purple)', bg:'rgba(167,139,250,.12)', tr:'للطلاب' }
     ];
-    
     const kpiGridEl = document.getElementById('reminderKpiGrid');
     if (kpiGridEl) {
       kpiGridEl.innerHTML = kpis.map(k => `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}"><div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`).join('');
     }
-    
+
+    // ═══ شارة الفترة ═══
     const periodBadge = document.getElementById('reminderPeriodBadge');
     if (periodBadge) {
       if (isReminderPeriod) {
-        periodBadge.innerHTML = `<span class="badge purple" style="font-size:12.5px;padding:7px 14px">🔔 التذكير المبكر نشط الآن — يُحتسب اشتراك <b>${escapeHtml(nextMonthLabel)}</b></span>`;
+        const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        periodBadge.innerHTML = `<span class="badge purple" style="font-size:12.5px;padding:7px 14px">🔔 فترة التذكير نشطة — فواتير <b>${AR_MONTHS[next.getMonth()]} ${next.getFullYear()}</b> صدرت</span>`;
       } else {
-        const daysLeft = REMINDER_DAY - new Date().getDate();
-        periodBadge.innerHTML = `<span class="badge off" style="font-size:12.5px;padding:7px 14px">⏰ التذكير المبكر يبدأ يوم ${REMINDER_DAY} — متبقي ${daysLeft} يوم</span>`;
+        periodBadge.innerHTML = `<span class="badge off" style="font-size:12.5px;padding:7px 14px">⏰ الإصدار والتذكير يوم ${reminderDay} — متبقي ${reminderDay - now.getDate()} يوم</span>`;
       }
     }
-    
+
+    // ═══ حالة التذكير التلقائي + أزرار الإعدادات ═══
     const statusEl = document.getElementById('autoReminderStatus');
-    if (statusEl){
-      let html = auto ? '<span class="reminder-status on">التذكير التلقائي مُفعَّل</span>' : '<span class="reminder-status off">التذكير التلقائي معطَّل</span>';
-      if (isReminderPeriod) html += ` <span class="reminder-status on" style="margin-inline-start:6px;background:rgba(167,139,250,.14);color:var(--purple)">🔔 التذكير المبكر مفعّل</span>`;
-      statusEl.innerHTML = html;
+    if (statusEl) {
+      statusEl.innerHTML = auto
+        ? '<span class="reminder-status on">التذكير التلقائي مُفعَّل</span>'
+        : '<span class="reminder-status off">التذكير التلقائي معطَّل</span>';
     }
-    
     const controls = document.getElementById('autoReminderControls');
-    if (controls){
+    if (controls) {
       controls.innerHTML = auto
         ? `<button class="btn btn-danger" data-act="removeAutoReminder" style="flex:1;justify-content:center">🗑️ إزالة التذكير التلقائي</button><button class="btn btn-reminder" data-act="sendAllReminders" style="flex:1;justify-content:center">📤 إرسال الآن</button>`
         : `<button class="btn btn-add" data-act="installAutoReminder" style="flex:1;justify-content:center">🔔 تفعيل التذكير التلقائي</button><button class="btn btn-reminder" data-act="sendAllReminders" style="flex:1;justify-content:center">📤 إرسال الآن</button>`;
     }
-    
+
+    // ═══ الجدول ═══
     const body = document.getElementById('reminderBody');
     if (!body) return;
-    if (!data.length){ body.innerHTML = emptyRow(8); return; }
-    
+    if (!data.length) { body.innerHTML = emptyRow(8); return; }
+
+    const rank = d => d.isLate ? 3 : !d.isPaid ? 2 : d.newPostponeFees > 0 ? 1 : 0;
     body.innerHTML = data
-      .sort((a,b) => {
-        const aNeed = a.remaining > 0 ? 1 : (a.newPostponeFees > 0 ? 0.5 : 0);
-        const bNeed = b.remaining > 0 ? 1 : (b.newPostponeFees > 0 ? 0.5 : 0);
-        return bNeed - aNeed || b.remaining - a.remaining;
-      })
+      .slice()
+      .sort((a, b) => rank(b) - rank(a) || b.remaining - a.remaining)
       .map((d, i) => {
+        // الفواتير المفتوحة
+        let invCell = '<span style="color:var(--text3)">—</span>';
+        if (d.openInvoices.length) {
+          const oldest = d.openInvoices[0];
+          invCell = `<div style="font-weight:800;color:var(--blue)">${d.openInvoices.length} فاتورة</div>
+            <div style="font-size:10.5px;color:var(--text3)">من ${monthLabelOf(oldest.monthKey)}</div>
+            ${d.overdueInvoices.length ? `<span class="badge late" style="font-size:10px;padding:2px 6px;margin-top:3px">${d.overdueInvoices.length} متأخرة</span>` : ''}`;
+        }
+
+        // التأجيلات المرحّلة (لسه ما اتفوترتش)
+        const ppCell = d.newPostponeFees > 0
+          ? `<button class="btn btn-edit" data-act="showPostponeDetails" data-name="${escapeHtml(d.name)}" style="padding:3px 8px;font-size:11px">⏸️ ${fmt(d.newPostponeFees)}</button>`
+          : '<span style="color:var(--text3)">—</span>';
+
+        // المتبقي + الرصيد الدائن
+        const remCell = `<div class="num ${d.isPaid ? 'green' : 'red'}" style="font-weight:900">${fmt(d.remaining)}${d.estimated ? ' <span title="لا توجد فواتير — تقديري" style="color:var(--text3)">✱</span>' : ''}</div>
+          ${d.credit > 0 ? `<div style="font-size:10.5px;color:var(--brand);font-weight:700">💰 دائن ${fmt(d.credit)}</div>` : ''}`;
+
+        // الحالة
         let statusBadge;
         if (d.isPaid && d.newPostponeFees === 0) statusBadge = '<span class="badge ok">مسدد</span>';
-        else if (d.isPaid && d.newPostponeFees > 0) statusBadge = '<span class="badge blue">✅ مرحّل</span>';
-        else if (d.isLate) statusBadge = '<span class="badge late">متأخر</span>';
-        else statusBadge = '<span class="badge gold">مستحق</span>';
-        
-        let paidRemaining = (d.paid || 0) + (d.disc || 0);
-        const unpaidOpening = Math.max(0, (d.opening || 0) - paidRemaining);
-        paidRemaining = Math.max(0, paidRemaining - (d.opening || 0));
-        const unpaidInterview = Math.max(0, (d.interview || 0) - paidRemaining);
-        paidRemaining = Math.max(0, paidRemaining - (d.interview || 0));
-        const unpaidCurrent = Math.max(0, (d.currentSubDue || 0) - paidRemaining);
-        paidRemaining = Math.max(0, paidRemaining - (d.currentSubDue || 0));
-        const unpaidNext = Math.max(0, (d.nextSubDue || 0) - paidRemaining);
-        paidRemaining = Math.max(0, paidRemaining - (d.nextSubDue || 0));
-        const unpaidOldPostpone = Math.max(0, (d.oldPostponeFees || 0) - paidRemaining);
-        const totalSubDue = unpaidOpening + unpaidInterview + unpaidCurrent + unpaidNext;
-        
-        const subCell = totalSubDue > 0 ? `<span class="num blue" style="font-weight:800">${fmt(totalSubDue)}</span>` : '<span style="color:var(--text3)">—</span>';
-        const postCell = (unpaidOldPostpone > 0 || d.newPostponeFees > 0)
-          ? `<div style="display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap">${unpaidOldPostpone > 0 ? `<button class="btn btn-edit" data-act="showPostponeDetails" data-name="${escapeHtml(d.name)}" style="padding:3px 8px;font-size:11px">📋 ${fmt(unpaidOldPostpone)}</button>` : ''}${d.newPostponeFees > 0 ? `<span class="badge blue" style="font-size:10px;padding:2px 6px">⏸️ ${fmt(d.newPostponeFees)}</span>` : ''}</div>`
-          : '<span style="color:var(--text3)">—</span>';
-        
-        const btn = (d.isPaid && d.newPostponeFees === 0) ? '<span style="color:var(--text3);font-size:11px">—</span>'
-          : `<button class="btn btn-reminder" data-act="sendReminder" data-name="${escapeHtml(d.name)}">${d.isPaid ? '✅' : '🔔'}</button>`;
-        
-        return `<tr><td><span class="idx">${i+1}</span></td><td class="name">${escapeHtml(d.name)}</td><td><span class="pkg-pill">${d.pkg} حلقات</span></td><td>${subCell}</td><td>${postCell}</td><td class="num ${d.isPaid ? 'green' : 'red'}" style="font-weight:900">${fmt(d.remaining)}</td><td>${statusBadge}</td><td>${btn}</td></tr>`;
+        else if (d.isPaid)                        statusBadge = '<span class="badge blue">مرحّل</span>';
+        else if (d.isLate)                        statusBadge = '<span class="badge late">متأخر</span>';
+        else                                      statusBadge = '<span class="badge gold">مستحق</span>';
+
+        const btn = d.needsAction
+          ? `<button class="btn btn-reminder" data-act="sendReminder" data-name="${escapeHtml(d.name)}">${d.isPaid ? '✅' : '🔔'}</button>`
+          : '<span style="color:var(--text3);font-size:11px">—</span>';
+
+        return `<tr><td><span class="idx">${i + 1}</span></td><td class="name">${escapeHtml(d.name)}</td><td><span class="pkg-pill">${d.pkg} حلقات</span></td><td>${invCell}</td><td>${ppCell}</td><td>${remCell}</td><td>${statusBadge}</td><td>${btn}</td></tr>`;
       }).join('');
   } catch (err) {
-    console.error("Error rendering reminders:", err);
+    console.error('Error rendering reminders:', err);
     const body = document.getElementById('reminderBody');
-    if (body) body.innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;padding:20px;font-weight:bold;">خطأ: ${escapeHtml(err.message)}</td></tr>`;
+    if (body) body.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--red);padding:20px;font-weight:bold">خطأ: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -3689,42 +3606,338 @@ function showInvestTrans(name){
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 9 — Rendering (KPIs + Tables) */
 /* ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════════ */
+/* 🆕 v11.2 — Dashboard Enhancements (Today Snapshot + Smart Alerts + Health Score) */
+/* ══════════════════════════════════════════════════════════════════ */
+
+/** 📅 نبذة اليوم — 4 بطاقات سريعة */
+function buildTodaySnapshot() {
+  const today = todayISO();
+  const todayDate = new Date();
+  const dayName = AR_DAYS[todayDate.getDay()];
+  const dayNum = todayDate.getDate();
+  const monthName = AR_MONTHS[todayDate.getMonth()];
+  
+  // 1) حلقات اليوم المتوقعة
+  const todaySessions = getSessionsForDate(todayDate).length;
+  
+  // 2) فواتير مستحقة اليوم (تاريخ الإصدار = اليوم)
+  const dueToday = STATE.invoices.filter(i => i.issueDate === today && i.remaining > 0).length;
+  
+  // 3) متأخرون يجب متابعتهم (متأخر + متبقي > 0)
+  const lateStudents = STATE.summary.filter(s => s.state === 'متأخر' && s.remaining > 0).length;
+  
+  // 4) تقارير اليوم
+  const todayReports = STATE.reports.filter(r => r.date === today).length;
+  
+  return {
+    todayISO: today,
+    todayLabel: `${dayName} ${dayNum} ${monthName}`,
+    todaySessions,
+    dueToday,
+    lateStudents,
+    todayReports
+  };
+}
+
+/** 🎯 مؤشر الصحة المالية (0-100) */
+function computeHealthScore() {
+  const t = STATE.totals;
+  
+  // 1) نسبة التحصيل (40%)
+  const collectScore = Math.min((t.collectRate || 0) * 100, 100);
+  
+  // 2) نسبة الحضور (30%)
+  const totalReports = STATE.reports.length;
+  const presentReports = STATE.reports.filter(r => r.status === 'حاضر').length;
+  const attendanceScore = totalReports > 0 ? (presentReports / totalReports) * 100 : 100;
+  
+  // 3) نسبة الطلاب المنتظمين (20%)
+  const totalStudents = STATE.students.length;
+  const regularStudents = STATE.summary.filter(s => s.state === 'منتظم').length;
+  const regularScore = totalStudents > 0 ? (regularStudents / totalStudents) * 100 : 100;
+  
+  // 4) التدفق النقدي (10%) — إيجابي = 100، سلبي = 0
+  const cashFlowScore = t.operatingCashFlow >= 0 ? 100 : Math.max(0, 100 + (t.operatingCashFlow / 1000));
+  
+  const score = Math.round(
+    collectScore * 0.4 +
+    attendanceScore * 0.3 +
+    regularScore * 0.2 +
+    cashFlowScore * 0.1
+  );
+  
+  let label, color, emoji;
+  if (score >= 85) { label = 'ممتاز'; color = 'var(--brand)'; emoji = '🌟'; }
+  else if (score >= 70) { label = 'جيد'; color = 'var(--blue)'; emoji = '✅'; }
+  else if (score >= 50) { label = 'متوسط'; color = 'var(--gold)'; emoji = '⚠️'; }
+  else { label = 'يحتاج تحسين'; color = 'var(--red)'; emoji = '🔴'; }
+  
+  return { score, label, color, emoji,
+    breakdown: { collectScore, attendanceScore, regularScore, cashFlowScore } };
+}
+
+/** 🔔 التنبيهات الذكية — 5 فئات */
+function buildSmartAlerts() {
+  const alerts = [];
+  const today = new Date();
+  
+  // 1) طلاب لم يحضروا منذ > 21 يوم
+  STATE.students.forEach(s => {
+    if (s.status === 'موقوف') return;
+    const lastPresent = STATE.reports
+      .filter(r => r.student === s.name && r.status === 'حاضر')
+      .sort((a,b) => b.date.localeCompare(a.date))[0];
+    
+    if (lastPresent) {
+      const days = Math.floor((today - new Date(lastPresent.date)) / 86400000);
+      if (days > 21) {
+        alerts.push({
+          type: 'warning', icon: '⚠️', priority: 3,
+          title: `${s.name} لم يحضر منذ ${days} يوم`,
+          sub: `آخر حضور: ${fmtDateShort(lastPresent.date)}`,
+          action: () => openProfileDrawer(s.name),
+          actionLabel: 'عرض الملف'
+        });
+      }
+    } else if (STATE.reports.filter(r => r.student === s.name).length > 0) {
+      // سجل لكن لم يحضر أبداً
+      alerts.push({
+        type: 'warning', icon: '🚫', priority: 2,
+        title: `${s.name} لم يحضر أي حلقة بعد`,
+        sub: `مسجل منذ ${fmtDateShort(s.reg)}`,
+        action: () => openProfileDrawer(s.name),
+        actionLabel: 'عرض الملف'
+      });
+    }
+  });
+  
+  // 2) متأخرات كبيرة (> 3 شهور أو > 1000 ج.م)
+  STATE.summary.forEach(s => {
+    if (s.state !== 'متأخر' || s.remaining <= 0) return;
+    const months = s.last ? Math.floor((today - new Date(s.last)) / (30*86400000)) : 99;
+    if (months > 3 || s.remaining > 1000) {
+      alerts.push({
+        type: 'danger', icon: '🔴', priority: 5,
+        title: `${s.name} — متأخرات كبيرة`,
+        sub: `${fmt(s.remaining)} ج.م — آخر سداد: ${s.last ? fmtDateShort(s.last) : 'لم يسدد أبداً'}`,
+        action: () => goTo('reminder'),
+        actionLabel: 'إرسال تذكير'
+      });
+    }
+  });
+  
+  // 3) رصيد دائن كبير (> 200 ج.م) — يحتاج استرداد/خصم
+  STATE.summary.forEach(s => {
+    const credit = Math.max(0, (s.paid + (s.disc || 0)) - s.due);
+    if (credit > 200) {
+      alerts.push({
+        type: 'info', icon: '💰', priority: 2,
+        title: `${s.name} لديه رصيد دائن`,
+        sub: `${fmt(credit)} ج.م — يمكن خصمها من الفاتورة القادمة`,
+        action: () => openProfileDrawer(s.name),
+        actionLabel: 'عرض التفاصيل'
+      });
+    }
+  });
+  
+  // 4) تأجيلات متكررة (نفس الطالب ≥ 3 مرات)
+  const postponeCount = {};
+  STATE.reports.filter(r => r.status === 'مؤجل').forEach(r => {
+    postponeCount[r.student] = (postponeCount[r.student] || 0) + 1;
+  });
+  Object.entries(postponeCount).forEach(([name, count]) => {
+    if (count >= 3) {
+      alerts.push({
+        type: 'warning', icon: '📅', priority: 3,
+        title: `${name} أجّل ${count} مرات`,
+        sub: 'يُنصح بمراجعة حالته مع ولي الأمر',
+        action: () => openProfileDrawer(name),
+        actionLabel: 'عرض الملف'
+      });
+    }
+  });
+  
+  // 5) فواتير مفتوحة صدرت منذ > 30 يوم بدون سداد
+  STATE.invoices.forEach(inv => {
+    if (inv.status === 'ملغاة' || inv.remaining <= 0) return;
+    const daysSinceIssue = Math.floor((today - new Date(inv.issueDate)) / 86400000);
+    if (daysSinceIssue > 30 && inv.paid === 0) {
+      alerts.push({
+        type: 'danger', icon: '🧾', priority: 4,
+        title: `فاتورة ${inv.no} بدون سداد منذ ${daysSinceIssue} يوم`,
+        sub: `${inv.student} — ${fmt(inv.remaining)} ج.م`,
+        action: () => goTo('invoices'),
+        actionLabel: 'عرض الفواتير'
+      });
+    }
+  });
+  
+  // ترتيب حسب الأولوية + حد أقصى 7
+  return alerts
+    .sort((a,b) => b.priority - a.priority)
+    .slice(0, 7);
+}
+
+/** 🎨 عرض نبذة اليوم */
+function renderTodaySnapshot() {
+  const snap = buildTodaySnapshot();
+  const health = computeHealthScore();
+  
+  // التاريخ والتحية
+  const dateEl = document.getElementById('dashTodayDate');
+  if (dateEl) dateEl.textContent = snap.todayLabel;
+  
+  const greetEl = document.getElementById('dashTodayGreeting');
+  if (greetEl) {
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير';
+    greetEl.innerHTML = `${greeting} 🌿 — لديك <b style="color:var(--brand)">${snap.todaySessions}</b> حلقة اليوم، و<b style="color:var(--gold)">${snap.lateStudents}</b> طالب متأخر يحتاج متابعة`;
+  }
+  
+  // Badge الصحة
+  const healthBadge = document.getElementById('dashHealthBadge');
+  if (healthBadge) {
+    healthBadge.innerHTML = `
+      <div style="text-align:center;padding:10px 18px;background:rgba(45,212,167,.1);border:1.5px solid ${health.color};border-radius:14px;min-width:120px">
+        <div style="font-size:11px;color:var(--text3);font-weight:700;margin-bottom:4px">صحة النظام</div>
+        <div style="font-size:28px;font-weight:900;color:${health.color};line-height:1">${health.score}<small style="font-size:13px;color:var(--text3)">/100</small></div>
+        <div style="font-size:11px;color:${health.color};font-weight:800;margin-top:3px">${health.emoji} ${health.label}</div>
+      </div>`;
+  }
+  
+  // 4 بطاقات سريعة
+  const grid = document.getElementById('todaySnapshotGrid');
+  if (!grid) return;
+  
+  const cards = [
+    { ic:'📋', lbl:'حلقات اليوم', val:fmt(snap.todaySessions), c:'var(--brand)', bg:'rgba(45,212,167,.12)', go:'calendar' },
+    { ic:'🧾', lbl:'فواتير مستحقة اليوم', val:fmt(snap.dueToday), c:'var(--blue)', bg:'rgba(77,157,255,.12)', go:'invoices' },
+    { ic:'⚠️', lbl:'طلاب متأخرون', val:fmt(snap.lateStudents), c: snap.lateStudents>0?'var(--red)':'var(--text3)', bg: snap.lateStudents>0?'rgba(255,107,107,.12)':'rgba(107,125,146,.12)', go:'follow' },
+    { ic:'📝', lbl:'تقارير اليوم', val:fmt(snap.todayReports), c:'var(--purple)', bg:'rgba(167,139,250,.12)', go:'reports' }
+  ];
+  
+  grid.innerHTML = cards.map(c => `
+    <div class="kpi clickable" data-act="goTo" data-sec="${c.go}" style="--accent:${c.c};--accent-bg:${c.bg}">
+      <div class="kpi-head">
+        <div class="kpi-ic">${c.ic}</div>
+        <div class="kpi-trend">اليوم</div>
+      </div>
+      <div class="kpi-val" style="color:${c.c}">${c.val}</div>
+      <div class="kpi-lbl">${c.lbl}</div>
+    </div>
+  `).join('');
+}
+
+/** 🔔 عرض التنبيهات الذكية */
+function renderSmartAlerts() {
+  const alerts = buildSmartAlerts();
+  const card = document.getElementById('smartAlertsCard');
+  const body = document.getElementById('smartAlertsBody');
+  const countEl = document.getElementById('alertsCount');
+  
+  if (!card || !body) return;
+  
+  if (!alerts.length) {
+    card.style.display = 'none';
+    return;
+  }
+  
+  card.style.display = 'block';
+  if (countEl) countEl.textContent = `${alerts.length} تنبيه`;
+  
+  const typeStyles = {
+    danger:  { bg:'rgba(255,107,107,.08)', border:'rgba(255,107,107,.3)', color:'var(--red)' },
+    warning: { bg:'rgba(245,181,68,.08)',  border:'rgba(245,181,68,.3)', color:'var(--gold)' },
+    info:    { bg:'rgba(77,157,255,.08)',  border:'rgba(77,157,255,.3)', color:'var(--blue)' }
+  };
+  
+  body.innerHTML = alerts.map((a, i) => {
+    const st = typeStyles[a.type] || typeStyles.info;
+    return `
+      <div class="alert-item" data-idx="${i}" style="display:flex;gap:12px;padding:12px 14px;background:${st.bg};border:1px solid ${st.border};border-radius:10px;margin-bottom:8px;align-items:center;cursor:pointer;transition:.15s" onmouseover="this.style.transform='translateX(-3px)'" onmouseout="this.style.transform='none'">
+        <div style="font-size:22px;flex-shrink:0">${a.icon}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13.5px;font-weight:800;color:var(--text);margin-bottom:3px">${escapeHtml(a.title)}</div>
+          <div style="font-size:11.5px;color:var(--text3);font-weight:600">${escapeHtml(a.sub)}</div>
+        </div>
+        <button class="btn btn-print" style="padding:6px 12px;font-size:11.5px;flex-shrink:0" onclick="window._alertActions[${i}]()">${a.actionLabel}</button>
+      </div>`;
+  }).join('');
+  
+  // حفظ الـ actions في window (لأن onclick لا يدعم closures مباشرة)
+  window._alertActions = alerts.map(a => a.action);
+}
+
 function renderKPIs(){
   const t = STATE.totals;
+  
+  // 🎯 8 KPIs الأساسية فقط (بدلاً من 23)
   const kpis = [
-    { ic:'🏁', lbl:'الرصيد الافتتاحي', val:money(t.openingBalance), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:`${t.openingCount} قيد`, go:'opening' },
-    { ic:'💰', lbl:'صافي التدفق التشغيلي', val:money(t.operatingCashFlow), c: t.operatingCashFlow>=0?'var(--brand)':'var(--red)', bg:'rgba(45,212,167,.12)', tr:'يومي' },
-    { ic:'🏦', lbl:'صافي التدفق الاستثماري', val:money(t.investingCashFlow), c: t.investingCashFlow>=0?'var(--brand)':'var(--red)', bg:'rgba(167,139,250,.12)', tr:'استثمار', go:'invest' },
-    { ic:'💳', lbl:'صافي التدفق التمويلي', val:money(t.financingCashFlow), c: t.financingCashFlow>=0?'var(--brand)':'var(--red)', bg:'rgba(77,157,255,.12)', tr:'التزامات', go:'obligations' },
-    { ic:'💵', lbl:'النقد المتوفر حالياً', val:money(t.cashOnHand), c: t.cashOnHand>=0?'var(--brand)':'var(--red)', bg:'rgba(45,212,167,.12)', tr:'بالخزنة' },
-    { ic:'📌', lbl:'إجمالي المستحق', val:money(t.totalDue), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'مستحق', go:'cash' },
-    { ic:'💵', lbl:'إجمالي المدفوع', val:money(t.totalPaid), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'محصّل', go:'cash' },
-    { ic:'🎁', lbl:'إجمالي الخصومات', val:money(t.totalDisc), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'خصم', go:'cash' },
-    { ic:'⏳', lbl:'المتبقي على الطلاب', val:money(t.studentsRemaining), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'غير محصّل', go:'follow' },
-    { ic:'🎯', lbl:'نسبة التحصيل', val:`${(t.collectRate*100).toFixed(1)}<small>%</small>`, c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'كفاءة' },
-    { ic:'👨‍🎓', lbl:'عدد الطلاب', val:fmt(t.students), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'طالب', go:'students' },
-    { ic:'⚠️', lbl:'الطلاب المتأخرين', val:fmt(t.late), c: t.late?'var(--red)':'var(--text3)', bg: t.late?'rgba(255,107,107,.12)':'rgba(107,125,146,.12)', tr:'طالب', go:'follow' },
-    { ic:'📅', lbl:'مستحق (25→1)', val:fmt(t.entitled), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'طالب', go:'follow' },
-    { ic:'📈', lbl:'رأس مال الاستثمارات', val:money(t.investTotalCost), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'مستثمر', go:'invest' },
-    { ic:'💹', lbl:'أرباح محصَّلة', val:money(t.investProfits), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'نقدي', go:'invest' },
-    { ic:'📊', lbl:'ربح/خسارة غير محقق', val:money(t.investUnrealized), c: t.investUnrealized>=0?'var(--brand)':'var(--red)', bg: t.investUnrealized>=0?'rgba(45,212,167,.12)':'rgba(255,107,107,.12)', tr: `${t.investUnrealPct.toFixed(1)}%`, go:'invest' },
-    { ic:'🤝', lbl:'القروض الجارية', val:money(t.loansOutstanding), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'لي', go:'loans' },
-    { ic:'📑', lbl:'الالتزامات المتبقية', val:money(t.obligations), c:'var(--red)', bg:'rgba(255,107,107,.12)', tr:'عليّ', go:'obligations' },
-    { ic:'💸', lbl:'إجمالي المصروفات', val:money(t.expenses), c:'var(--red)', bg:'rgba(255,107,107,.12)', tr:'مصروف', go:'expenses' },
-    { ic:'📈', lbl:'مصادر دخل أخرى', val:money(t.otherIncome), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'دخل', go:'income' },
-    { ic:'🤲', lbl:'الصدقة', val:money(t.charity), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'عبادة', go:'charity' },
-    { ic:'💎', lbl:'صافي الأصول', val:money(t.netAssets), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'إجمالي' },
-    { ic:'💰', lbl:'أرصدة الطلاب الدائنة', val:money(t.totalCredits), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'رصيد', go:'students' },
+    { ic:'💵', lbl:'النقد المتوفر حالياً', val:money(t.cashOnHand), 
+      c: t.cashOnHand>=0?'var(--brand)':'var(--red)', 
+      bg: t.cashOnHand>=0?'rgba(45,212,167,.12)':'rgba(255,107,107,.12)', 
+      tr:'بالخزنة' },
+    
+    { ic:'💰', lbl:'إجمالي المدفوع', val:money(t.totalPaid), 
+      c:'var(--brand)', bg:'rgba(45,212,167,.12)', 
+      tr:`${t.operations} عملية` },
+    
+    { ic:'⏳', lbl:'المتبقي على الطلاب', val:money(t.studentsRemaining), 
+      c:'var(--gold)', bg:'rgba(245,181,68,.12)', 
+      tr:'غير محصّل' },
+    
+    { ic:'🎯', lbl:'نسبة التحصيل', 
+      val:`${(t.collectRate*100).toFixed(1)}<small>%</small>`, 
+      c:'var(--brand)', bg:'rgba(45,212,167,.12)', 
+      tr:'كفاءة' },
+    
+    { ic:'👨‍🎓', lbl:'عدد الطلاب', val:fmt(t.students), 
+      c:'var(--blue)', bg:'rgba(77,157,255,.12)', 
+      tr:'طالب' },
+    
+    { ic:'⚠️', lbl:'الطلاب المتأخرين', val:fmt(t.late), 
+      c: t.late?'var(--red)':'var(--text3)', 
+      bg: t.late?'rgba(255,107,107,.12)':'rgba(107,125,146,.12)', 
+      tr:'طالب' },
+    
+    { ic:'💸', lbl:'إجمالي المصروفات', val:money(t.expenses), 
+      c:'var(--red)', bg:'rgba(255,107,107,.12)', 
+      tr:'مصروف' },
+    
+    { ic:'💎', lbl:'صافي الأصول', val:money(t.netAssets), 
+      c:'var(--gold)', bg:'rgba(245,181,68,.12)', 
+      tr:'إجمالي' }
   ];
-  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `<div class="kpi ${k.go?'clickable':''}" ${k.go?`data-act="goTo" data-sec="${k.go}"`:''} style="--accent:${k.c};--accent-bg:${k.bg}"><div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`).join('');
+  
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => 
+    `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}">
+      <div class="kpi-head">
+        <div class="kpi-ic">${k.ic}</div>
+        <div class="kpi-trend">${k.tr}</div>
+      </div>
+      <div class="kpi-val" style="color:${k.c}">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+    </div>`
+  ).join('');
+  
+  // 🆕 cashKpiGrid — 4 KPIs للتحصيل (موجودة في HTML الأصلي)
   const cashKpis = [
     { ic:'📌', lbl:'إجمالي المستحق', val:money(t.totalDue), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'مستحق' },
     { ic:'💵', lbl:'إجمالي المدفوع', val:money(t.totalPaid), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'محصّل' },
     { ic:'🎁', lbl:'إجمالي الخصومات', val:money(t.totalDisc), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'خصم' },
     { ic:'⏳', lbl:'إجمالي المتبقي', val:money(t.totalRemaining), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'متبقي' }
   ];
-  document.getElementById('cashKpiGrid').innerHTML = cashKpis.map(k => `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}"><div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`).join('');
-
+  const cashEl = document.getElementById('cashKpiGrid');
+  if (cashEl) cashEl.innerHTML = cashKpis.map(k => 
+    `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}">
+      <div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div>
+      <div class="kpi-val" style="color:${k.c}">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+    </div>`
+  ).join('');
+  
+  // 🆕 financeKpiGrid — 8 KPIs للمالية
   const fk = document.getElementById('financeKpiGrid');
   if (fk) fk.innerHTML = [
     { ic:'💵', lbl:'إجمالي الدخل', val:money(t.totalPaid + t.otherIncome), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'دخل' },
@@ -3735,7 +3948,13 @@ function renderKPIs(){
     { ic:'📈', lbl:'الاستثمارات', val:money(t.investCurrent), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'حالية' },
     { ic:'💹', lbl:'أرباح محصّلة', val:money(t.investProfits), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'محصّل' },
     { ic:'💎', lbl:'صافي الأصول', val:money(t.netAssets), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'إجمالي' }
-  ].map(k => `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}"><div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`).join('');
+  ].map(k => 
+    `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}">
+      <div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div>
+      <div class="kpi-val" style="color:${k.c}">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+    </div>`
+  ).join('');
 }
 
 function renderReportsKPI(){
@@ -3817,28 +4036,34 @@ function renderSummary(filter=''){
   const q = filter.trim().toLowerCase();
   const rows = STATE.summary.filter(s => !q || s.name.toLowerCase().includes(q));
   const body = document.getElementById('summaryBody');
-  if(!rows.length){ body.innerHTML = emptyRow(15); return; }
-  body.innerHTML = rows.map((s,i) => {
-    const rate = s.due > 0 ? Math.min((s.paid + (s.disc||0)) / s.due, 1) : 0;
-    const credit = Math.max(0, (s.paid + (s.disc || 0)) - s.due);
-    const creditCell = credit > 0
-      ? `<span class="num green" style="font-weight:900">${fmt(credit)}</span>`
+  if (!body) return;
+  if (!rows.length) { body.innerHTML = emptyRow(15); return; }
+  body.innerHTML = rows.map((s, i) => {
+    const rate = s.due > 0 ? Math.min((s.paid + (s.disc || 0)) / s.due, 1) : 0;
+    const creditCell = s.credit > 0
+      ? `<span class="num green" style="font-weight:900">${fmt(s.credit)}</span>`
       : '<span style="color:var(--text3)">—</span>';
+    const estBadge = s.estimated
+      ? ' <span class="badge off" title="لا توجد فواتير — محسوب تقديرياً" style="font-size:10px;padding:2px 6px">✱ تقديري</span>'
+      : '';
+    const ppCell = (s.postponeFees > 0 || s.newPostponeFees > 0)
+      ? `${s.postponeFees > 0 ? fmt(s.postponeFees) : '—'}${s.newPostponeFees > 0 ? `<div style="font-size:10.5px;color:var(--blue)">+${fmt(s.newPostponeFees)} مرحّل</div>` : ''}`
+      : '—';
     return `<tr>
-      <td><span class="idx">${i+1}</span></td>
-      <td class="name">${escapeHtml(s.name)}</td>
+      <td><span class="idx">${i + 1}</span></td>
+      <td class="name">${escapeHtml(s.name)}${estBadge}</td>
       <td><span class="pkg-pill">${s.pkg} حلقات</span></td>
       <td class="num">${fmt(s.price)}</td>
-      <td class="num ${s.openingBalance>0?'blue':''}">${s.openingBalance>0?fmt(s.openingBalance):'—'}</td>
+      <td class="num ${s.openingBalance > 0 ? 'blue' : ''}">${s.openingBalance > 0 ? fmt(s.openingBalance) : '—'}</td>
       <td class="num green">${fmt(s.paid)}</td>
       <td class="num gold">${s.disc ? fmt(s.disc) : '—'}</td>
-      <td class="num gold">${s.postponeFees > 0 ? fmt(s.postponeFees) : '—'}</td>
+      <td class="num gold">${ppCell}</td>
       <td class="num" style="color:var(--purple)">${s.interviewFee > 0 ? fmt(s.interviewFee) : '—'}</td>
       <td class="num">${s.count}</td>
       <td class="num">${fmt(s.due)}</td>
       <td>${creditCell}</td>
-      <td class="num ${s.remaining>0?'red':'green'}">${fmt(s.remaining)}</td>
-      <td><div style="display:flex;align-items:center;gap:9px"><div class="prog" style="flex:1"><i style="width:${(rate*100).toFixed(0)}%"></i></div><span style="font-size:11.5px;font-weight:800;color:var(--text3);min-width:34px">${(rate*100).toFixed(0)}%</span></div></td>
+      <td class="num ${s.remaining > 0 ? 'red' : 'green'}">${fmt(s.remaining)}</td>
+      <td><div style="display:flex;align-items:center;gap:9px"><div class="prog" style="flex:1"><i style="width:${(rate * 100).toFixed(0)}%"></i></div><span style="font-size:11.5px;font-weight:800;color:var(--text3);min-width:34px">${(rate * 100).toFixed(0)}%</span></div></td>
       <td>${statusBadge(s.state)}</td>
     </tr>`;
   }).join('');
@@ -4434,79 +4659,110 @@ function buildCharts(){
   }
 }
 
+/* ═══ 🆕 v11.3 — خريطة الأقسام بعد إعادة الهيكلة ═══
+   المفاتيح القديمة (report / summary / follow / reminder / cash) محفوظة كـ aliases
+   عشان lastSection المحفوظ + Ctrl+K + التنبيهات الذكية + بطاقات نبذة اليوم */
 const SEC_GROUPS = {
-dash:     { parent:'dash',     sub:null },
-students: { parent:'students', sub:'list' },
-summary:  { parent:'students', sub:'summary' },
-follow:   { parent:'students', sub:'follow' },
-profile:  { parent:'students', sub:'list', drawer:true },
-sessions:      { parent:'sessions', sub:'reports' },
-reports:       { parent:'sessions', sub:'reports' },
-calendar:      { parent:'sessions', sub:'calendar' },
-parentreports: { parent:'sessions', sub:'parentreports' },
-collect:  { parent:'collect', sub:'cash' },
-invoices: { parent:'invoices', sub:null },
-cash:     { parent:'collect', sub:'cash' },
-reminder: { parent:'collect', sub:'reminder' },
-finance:     { parent:'finance', sub:'overview' },
-income:      { parent:'finance', sub:'income' },
-expenses:    { parent:'finance', sub:'expenses' },
-charity:     { parent:'finance', sub:'charity' },
-loans:       { parent:'finance', sub:'loans' },
-obligations: { parent:'finance', sub:'obligations' },
-invest:      { parent:'finance', sub:'invest' },
-report: { parent:'report', sub:null },
-setup:     { parent:'setup', sub:'settings' },
-settings:  { parent:'setup', sub:'settings' },
-packages:  { parent:'setup', sub:'packages' },
-opening:   { parent:'setup', sub:'opening' },
-emaillog:  { parent:'setup', sub:'emaillog' }
+  dash:          { parent:'dash',      sub:null },
+
+  students:      { parent:'students',  sub:null },
+  profile:       { parent:'students',  sub:null, drawer:true },
+
+  sessions:      { parent:'sessions',  sub:'reports' },
+  reports:       { parent:'sessions',  sub:'reports' },
+  calendar:      { parent:'sessions',  sub:'calendar' },
+  parentreports: { parent:'sessions',  sub:'parentreports' },
+
+  collect:       { parent:'collect',   sub:null },
+  cash:          { parent:'collect',   sub:null },
+
+  reminders:     { parent:'reminders', sub:'reminder' },
+  reminder:      { parent:'reminders', sub:'reminder' },
+  follow:        { parent:'reminders', sub:'follow' },
+
+  invoices:      { parent:'invoices',  sub:'invlist' },
+  invlist:       { parent:'invoices',  sub:'invlist' },
+  summary:       { parent:'invoices',  sub:'summary' },
+
+  finance:       { parent:'finance',   sub:'overview' },
+  overview:      { parent:'finance',   sub:'overview' },
+  monthly:       { parent:'finance',   sub:'monthly' },
+  report:        { parent:'finance',   sub:'monthly' },
+  income:        { parent:'finance',   sub:'income' },
+  expenses:      { parent:'finance',   sub:'expenses' },
+  charity:       { parent:'finance',   sub:'charity' },
+  loans:         { parent:'finance',   sub:'loans' },
+  obligations:   { parent:'finance',   sub:'obligations' },
+  invest:        { parent:'finance',   sub:'invest' },
+
+  setup:         { parent:'setup',     sub:'settings' },
+  settings:      { parent:'setup',     sub:'settings' },
+  packages:      { parent:'setup',     sub:'packages' },
+  opening:       { parent:'setup',     sub:'opening' },
+  emaillog:      { parent:'setup',     sub:'emaillog' }
 };
 
 const PAGE_META_NEW = {
-  dash:     { t:'لوحة التحكم', s:'نظرة شاملة على الأداء' },
-  students: { t:'الطلاب', s:'السجل · الملخص · المتابعة' },
-  sessions: { t:'الحلقات والتقارير', s:'التقارير · التقويم · أولياء الأمور' },
-  collect:  { t:'التحصيل', s:'السندات · التذكيرات' },
-  invoices:  { t:'الفواتير', s:'الفواتير الشهرية · FIFO · الأرصدة' },
-  finance:  { t:'المالية', s:'الدخل · المصروفات · الاستثمارات' },
-  report:   { t:'التقرير الشهري', s:'ملخص شامل للحركة المالية' },
-  setup:    { t:'الإعدادات', s:'الباقات · الافتتاحي · سجل البريد' }
+  dash:      { t:'لوحة التحكم',          s:'نظرة شاملة على الأداء' },
+  students:  { t:'الطلاب',               s:'سجل الطلاب والعمليات الجماعية' },
+  sessions:  { t:'الحلقات والتقارير',    s:'التقارير · التقويم · أولياء الأمور' },
+  collect:   { t:'التحصيل',              s:'سندات الاستلام والصرف' },
+  reminders: { t:'التذكيرات والمتابعة',  s:'التذكير الشهري · متابعة الاستحقاقات' },
+  invoices:  { t:'الفواتير',             s:'سجل الفواتير · أرصدة الطلاب · FIFO' },
+  finance:   { t:'المالية',              s:'نظرة عامة · التقرير الشهري · الدخل · المصروفات · الاستثمارات' },
+  setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' }
 };
+
+/* ═══ مصدر واحد لـ "اعمل render لما التبويب يتفتح" — بدل التكرار بين goTo و sub-tab ═══ */
+const PARENT_RENDERERS = {
+  dash: () => buildCharts()
+};
+const SUB_RENDERERS = {
+  reports:       () => renderReportsKPI(),
+  calendar:      () => renderCalendar(),
+  parentreports: () => { fillParentReportMonths(); renderParentReports(); },
+  reminder:      () => renderReminder(),
+  follow:        () => renderFollow(document.getElementById('globalSearch')?.value || ''),
+  invlist:       () => renderInvoices(),
+  summary:       () => renderSummary(document.getElementById('globalSearch')?.value || ''),
+  monthly:       () => { fillReportMonths(); renderReport(); },
+  settings:      () => renderReminder(),   // أزرار التذكير التلقائي موجودة في الإعدادات
+  emaillog:      () => renderEmailLog()
+};
+function runRenderers(parent, sub){
+  try {
+    if (parent && PARENT_RENDERERS[parent]) PARENT_RENDERERS[parent]();
+    if (sub && SUB_RENDERERS[sub]) SUB_RENDERERS[sub]();
+  } catch (err) {
+    console.error('Render error:', parent, sub, err);
+  }
+}
+
+function activateSubTab(sectionEl, sub){
+  if (!sectionEl || !sub) return;
+  sectionEl.querySelectorAll('.sub-tab').forEach(t => t.classList.toggle('active', t.dataset.sub === sub));
+  sectionEl.querySelectorAll('.sub-section').forEach(s => s.classList.toggle('active', s.id === 'sub-' + sub));
+}
 
 function goTo(sec){
   if (!sec) return;
   const group = SEC_GROUPS[sec];
   if (!group) { console.warn('Unknown section:', sec); return; }
+
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   const target = document.getElementById('sec-' + group.parent);
   if (target) target.classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  const nav = document.querySelector(`.nav-item[data-sec="${group.parent}"]`);
-  if (nav) nav.classList.add('active');
-  if (group.sub) {
-    const parentSec = document.getElementById('sec-' + group.parent);
-    parentSec?.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
-    parentSec?.querySelector(`.sub-tab[data-sub="${group.sub}"]`)?.classList.add('active');
-    parentSec?.querySelectorAll('.sub-section').forEach(s => s.classList.remove('active'));
-    const subEl = document.getElementById('sub-' + group.sub);
-    if (subEl) subEl.classList.add('active');
-  }
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.sec === group.parent));
+
+  if (group.sub) activateSubTab(target, group.sub);
+
   const meta = PAGE_META_NEW[group.parent] || PAGE_META_NEW.dash;
   document.getElementById('pageTitle').textContent = meta.t;
   document.getElementById('pageSub').textContent = meta.s;
-const after = () => {
-if (group.parent === 'dash') buildCharts();
-if (group.parent === 'report') { fillReportMonths(); renderReport(); }
-if (group.parent === 'invoices') renderInvoices();
-if (group.sub === 'reports') renderReportsKPI();
-if (group.sub === 'reminder') renderReminder();
-if (group.sub === 'settings') renderReminder();
-if (group.sub === 'emaillog') renderEmailLog();
-if (group.sub === 'calendar') renderCalendar();
-if (group.sub === 'parentreports') { fillParentReportMonths(); renderParentReports(); }
-};
-  setTimeout(after, 60);
+
+  setTimeout(() => runRenderers(group.parent, group.sub), 60);
+
   window.scrollTo({ top:0, behavior:'smooth' });
   document.getElementById('sidebar')?.classList.remove('open');
   document.getElementById('overlay')?.classList.remove('show');
@@ -4515,19 +4771,10 @@ if (group.sub === 'parentreports') { fillParentReportMonths(); renderParentRepor
 document.addEventListener('click', (e) => {
   const tab = e.target.closest('.sub-tab');
   if (!tab) return;
-  const sub = tab.dataset.sub;
   const parentSec = tab.closest('.section');
   if (!parentSec) return;
-  parentSec.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
-  parentSec.querySelectorAll('.sub-section').forEach(s => s.classList.remove('active'));
-  tab.classList.add('active');
-  const subEl = parentSec.querySelector(`#sub-${sub}`);
-  if (subEl) subEl.classList.add('active');
-  if (sub === 'reminder') renderReminder();
-  if (sub === 'settings') renderReminder();
-  if (sub === 'emaillog') renderEmailLog();
-  if (sub === 'calendar') renderCalendar();
-  if (sub === 'parentreports') { fillParentReportMonths(); renderParentReports(); }
+  activateSubTab(parentSec, tab.dataset.sub);
+  runRenderers(null, tab.dataset.sub);
 });
 
 const drawer = document.getElementById('profileDrawer');
@@ -4555,27 +4802,28 @@ let cmdSelectedIdx = 0;
 let cmdItems = [];
 
 const CMD_SECTIONS = [
-{ ic:'📊', title:'لوحة التحكم', tag:'قسم', sec:'dash' },
-{ ic:'👨‍🎓', title:'سجل الطلاب', tag:'قسم', sec:'students' },
-{ ic:'💰', title:'الملخص المالي', tag:'قسم', sec:'summary' },
-{ ic:'⏰', title:'متابعة الاستحقاقات', tag:'قسم', sec:'follow' },
-{ ic:'📝', title:'تقارير الحلقات', tag:'قسم', sec:'reports' },
-{ ic:'📅', title:'التقويم', tag:'قسم', sec:'calendar' },
-{ ic:'👨‍👩‍👧', title:'تقارير أولياء الأمور', tag:'قسم', sec:'parentreports' },
-{ ic:'🧾', title:'سندات الاستلام', tag:'قسم', sec:'cash' },
-{ ic:'🧾', title:'الفواتير', tag:'قسم', sec:'invoices' },
-{ ic:'🔔', title:'التذكيرات', tag:'قسم', sec:'reminder' },
-{ ic:'💵', title:'مصادر الدخل', tag:'قسم', sec:'income' },
-{ ic:'💸', title:'المصروفات', tag:'قسم', sec:'expenses' },
-{ ic:'🤲', title:'الصدقة', tag:'قسم', sec:'charity' },
-{ ic:'🤝', title:'القروض', tag:'قسم', sec:'loans' },
-{ ic:'📑', title:'الالتزامات', tag:'قسم', sec:'obligations' },
-{ ic:'📈', title:'الاستثمارات', tag:'قسم', sec:'invest' },
-{ ic:'📊', title:'التقرير الشهري', tag:'قسم', sec:'report' },
-{ ic:'📦', title:'الباقات', tag:'قسم', sec:'packages' },
-{ ic:'🏁', title:'الرصيد الافتتاحي', tag:'قسم', sec:'opening' },
-{ ic:'📧', title:'سجل البريد', tag:'قسم', sec:'emaillog' },
-{ ic:'⚙️', title:'الإعدادات', tag:'قسم', sec:'settings' }
+  { ic:'📊', title:'لوحة التحكم',          tag:'قسم', sec:'dash' },
+  { ic:'👨‍🎓', title:'سجل الطلاب',          tag:'قسم', sec:'students' },
+  { ic:'📝', title:'تقارير الحلقات',       tag:'قسم', sec:'reports' },
+  { ic:'📅', title:'التقويم',              tag:'قسم', sec:'calendar' },
+  { ic:'👨‍👩‍👧', title:'تقارير أولياء الأمور', tag:'قسم', sec:'parentreports' },
+  { ic:'💰', title:'سندات الاستلام',       tag:'قسم', sec:'collect' },
+  { ic:'🔔', title:'التذكير الشهري',       tag:'قسم', sec:'reminder' },
+  { ic:'⏰', title:'متابعة الاستحقاقات',   tag:'قسم', sec:'follow' },
+  { ic:'🧾', title:'سجل الفواتير',         tag:'قسم', sec:'invoices' },
+  { ic:'💳', title:'أرصدة الطلاب',         tag:'قسم', sec:'summary' },
+  { ic:'💎', title:'المالية — نظرة عامة',  tag:'قسم', sec:'finance' },
+  { ic:'📈', title:'التقرير الشهري',       tag:'قسم', sec:'monthly' },
+  { ic:'💵', title:'مصادر الدخل',          tag:'قسم', sec:'income' },
+  { ic:'💸', title:'المصروفات',            tag:'قسم', sec:'expenses' },
+  { ic:'🤲', title:'الصدقة',               tag:'قسم', sec:'charity' },
+  { ic:'🤝', title:'القروض',               tag:'قسم', sec:'loans' },
+  { ic:'📑', title:'الالتزامات',           tag:'قسم', sec:'obligations' },
+  { ic:'📈', title:'الاستثمارات',          tag:'قسم', sec:'invest' },
+  { ic:'📦', title:'الباقات',              tag:'قسم', sec:'packages' },
+  { ic:'🏁', title:'الرصيد الافتتاحي',     tag:'قسم', sec:'opening' },
+  { ic:'📧', title:'سجل البريد',           tag:'قسم', sec:'emaillog' },
+  { ic:'⚙️', title:'الإعدادات',            tag:'قسم', sec:'settings' }
 ];
 const CMD_ACTIONS = [
 { ic:'➕', title:'تسجيل طالب جديد', tag:'عملية', action:() => openForm('student') },
@@ -4841,6 +5089,11 @@ case 'removeAutoReminder': removeAutoReminder(); break;
 case 'sendAllReminders':   sendAllReminders(); break;
 case 'showPostponeDetails':showPostponeDetailsModal(name); break;
 case 'exportTable':        exportTableCSV(table); break;
+    // 👇👇👇 أضف الكود الجديد هنا تماماً 👇👇👇
+    case 'refreshAlerts':
+      renderSmartAlerts();
+      showToast('✅ تم تحديث التنبيهات');
+      break;
 }
 });
 
@@ -4915,6 +5168,8 @@ function renderAll(){
   fillReportMonths();
   renderReport();
   renderInvoices();
+  renderTodaySnapshot();
+  renderSmartAlerts();
   const t = STATE.totals;
   document.getElementById('nb-students').textContent = t.students || 0;
   const nbRem = document.getElementById('nb-reminder');
@@ -5067,18 +5322,23 @@ function renderInvoices(){
   // تعبئة فلاتر الطلاب والأشهر
   const studentSel = document.getElementById('invFilterStudent');
   const monthSel = document.getElementById('invFilterMonth');
-  if (studentSel && studentSel.options.length <= 1) {
-    const students = [...new Set(STATE.invoices.map(i => i.student))].sort();
+  // ✅ v11.3 — إعادة بناء الفلاتر في كل render مع الحفاظ على الاختيار الحالي
+  if (studentSel) {
+    const cur = studentSel.value;
+    const students = [...new Set(STATE.invoices.map(i => i.student))].sort((a, b) => a.localeCompare(b, 'ar'));
     studentSel.innerHTML = '<option value="">كل الطلاب</option>' +
       students.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    studentSel.value = students.includes(cur) ? cur : '';
   }
-  if (monthSel && monthSel.options.length <= 1) {
-    const months = [...new Set(STATE.invoices.map(i => i.monthKey))].sort().reverse();
+  if (monthSel) {
+    const cur = monthSel.value;
+    const months = [...new Set(STATE.invoices.map(i => i.monthKey).filter(Boolean))].sort().reverse();
     monthSel.innerHTML = '<option value="">كل الأشهر</option>' +
       months.map(mk => {
         const [y, m] = mk.split('-').map(Number);
         return `<option value="${mk}">${AR_MONTHS[m-1]} ${y}</option>`;
       }).join('');
+    monthSel.value = months.includes(cur) ? cur : '';
   }
 
   const studentFilter = studentSel?.value || '';

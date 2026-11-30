@@ -12,7 +12,8 @@
 html{scroll-behavior:smooth}
 body{font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 .app{display:flex;min-height:100vh}
-.sidebar{width:var(--sidebar-w);background:linear-gradient(180deg,#101821 0%,#0c131b 100%);border-left:1px solid var(--border-s);padding:22px 16px;position:fixed;inset-inline-end:0;top:0;bottom:0;display:flex;flex-direction:column;gap:4px;z-index:50;overflow-y:auto}
+.sidebar{width:var(--sidebar-w);background:linear-gradient(180deg,#101821 0%,#0c131b 100%);border-right:1px solid var(--border-s);border-left:none;padding:22px 16px;position:fixed;right:0;left:auto;top:0;bottom:0;display:flex;flex-direction:column;gap:4px;z-index:50;overflow-y:auto;transform:translateX(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);box-shadow:none}
+.sidebar.open{transform:translateX(0);box-shadow:-20px 0 60px rgba(0,0,0,.6)}
 .sidebar::-webkit-scrollbar{width:5px}
 .sidebar::-webkit-scrollbar-thumb{background:#243244;border-radius:5px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 8px 20px;border-bottom:1px solid var(--border-s);margin-bottom:14px}
@@ -25,12 +26,12 @@ body{font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(-
 .nav-item .ic{font-size:16px;width:22px;text-align:center;flex-shrink:0}
 .nav-item:hover{background:var(--card);color:var(--text)}
 .nav-item.active{background:linear-gradient(90deg,rgba(45,212,167,.16),rgba(45,212,167,.04));color:var(--brand);font-weight:700;border-color:rgba(45,212,167,.22)}
-.nav-item.active::before{content:'';position:absolute;inset-inline-end:-16px;width:3px;height:22px;border-radius:3px;background:var(--brand)}
+.nav-item.active::before{content:'';position:absolute;right:-16px;left:auto;width:3px;height:22px;border-radius:3px;background:var(--brand)}
 .nav-badge{margin-inline-start:auto;background:var(--card2);border:1px solid var(--border);font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:var(--text2)}
 .nav-item.active .nav-badge{background:rgba(45,212,167,.15);border-color:transparent;color:var(--brand)}
 .nav-badge.alert{background:rgba(255,107,107,.18)!important;color:var(--red)!important;border-color:rgba(255,107,107,.35)!important;animation:pulse 2s infinite}
 .sidebar-foot{margin-top:auto;padding-top:18px;border-top:1px solid var(--border-s);font-size:11px;color:var(--text3);line-height:1.7}
-.main{flex:1;margin-inline-end:var(--sidebar-w);padding:24px 28px 60px;min-width:0}
+.main{flex:1;margin-inline-end:0;padding:24px 28px 60px;min-width:0;transition:margin .32s cubic-bezier(.4,0,.2,1)}
 .topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:26px}
 .page-title h2{font-size:24px;font-weight:800;letter-spacing:-.4px}
 .page-title p{font-size:13px;color:var(--text3);margin-top:3px;font-weight:500}
@@ -215,7 +216,9 @@ td.num.blue{color:var(--blue)}
 .loader{display:none;position:fixed;inset:0;background:rgba(13,17,23,.85);z-index:150;place-items:center;backdrop-filter:blur(4px)}
 .loader.show{display:grid}
 .spinner{width:54px;height:54px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--brand);animation:spin .9s linear infinite}
-.mob-toggle{display:none;position:fixed;bottom:22px;inset-inline-start:22px;width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;color:#06251c;font-size:22px;cursor:pointer;z-index:80;box-shadow:0 12px 28px -8px var(--brand-glow);place-items:center}
+.mob-toggle{display:grid;position:fixed;bottom:26px;right:26px;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;color:#06251c;font-size:20px;cursor:pointer;z-index:80;box-shadow:0 8px 22px -8px var(--brand-glow);place-items:center;transition:.2s}
+.mob-toggle:hover{transform:scale(1.08)}
+.mob-toggle:active{transform:scale(.95)}
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:45;backdrop-filter:blur(3px)}
 .overlay.show{display:block}
 
@@ -403,8 +406,6 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 
 @media(max-width:1080px){.grid-2{grid-template-columns:1fr}}
 @media(max-width:860px){
-  .sidebar{transform:translateX(-100%);transition:transform .32s cubic-bezier(.4,0,.2,1);inset-inline-end:0}
-  .sidebar.open{transform:translateX(0);box-shadow:20px 0 60px rgba(0,0,0,.6)}
   .main{margin-inline-end:0;padding:18px 16px 90px}
   .mob-toggle{display:grid}
   .search-box{width:100%}
@@ -513,7 +514,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
   .fab{width:50px;height:50px;font-size:22px;bottom:80px;inset-inline-end:14px}
   .fab-menu{bottom:138px;inset-inline-end:14px}
   .fab-menu button{padding:10px 14px;font-size:12px}
-  .mob-toggle{width:50px;height:50px;inset-inline-start:14px;bottom:20px}
+  .mob-toggle{width:50px;height:50px;left:14px;right:auto;bottom:20px;top:auto}
 
   /* 🎯 ملف الطالب (Drawer) */
   .drawer-head{padding:12px 14px}
@@ -905,7 +906,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       <div class="rh-ic">🔔</div>
       <div class="rh-body">
         <div class="rh-title">تذكير بسداد الاشتراك الشهري</div>
-        <div class="rh-sub">يُرسل تلقائياً أيام <b>25 و27 و29</b> — يشمل الاشتراك الحالي + القادم + التأجيلات</div>
+        <div class="rh-sub">يُرسل تلقائياً أيام <b>1 و 3 و 5</b> الساعة 7 ص — يشمل اشتراك الشهر + تأجيلات الشهر السابق + أي متأخرات</div>
         <div id="reminderPeriodBadge" style="margin-top:10px"></div>
       </div>
       <div id="autoReminderStatus"></div>
@@ -970,7 +971,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="rh-body">
       <div class="rh-title" style="color:var(--blue)">نظام الفواتير الشهرية</div>
       <div class="rh-sub">
-        تُصدر تلقائياً يوم <b>25</b> من كل شهر · الفاتورة ثابتة بعد الإصدار ·
+        تُصدر تلقائياً يوم <b>1</b> من كل شهر · الفاتورة ثابتة بعد الإصدار ·
         المدفوعات تُخصم من الأقدم للأحدث (FIFO) · الشهر الحالي: <b id="currentBillMonth">—</b>
       </div>
     </div>
@@ -1227,8 +1228,8 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       <div class="card-body">
         <div class="set-item" style="margin-bottom:14px">
           <div class="lbl">📅 التحكم في التذكير التلقائي</div>
-          <div class="val" style="color:var(--gold);font-size:16px">أيام 25، 27، 29 (بحد 3/شهر)</div>
-          <div class="hint">الساعة 9 صباحاً بتوقيت القاهرة</div>
+          <div class="val" style="color:var(--gold);font-size:16px">أيام 1، 3، 5 (بحد 3/شهر)</div>
+          <div class="hint">التذكير 7:00 ص · إصدار الفواتير يوم 1 الساعة 12:30 ص (بتوقيت القاهرة)</div>
         </div>
         <div id="autoReminderControls" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"></div>
         <div class="set-item" style="margin-bottom:14px">
@@ -1418,15 +1419,15 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzK1uDlCLdmUKJ8yEAIudXzcqwflB966JWS9cUVJZFekZFRhLnlbCe2ruSYbkgNEeOM/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby7HkrzrB-0MgvaO_z6Y4bBdeIJvPvd2IesPFA-jUNDN8HEMTxtYEeL20h3MeSCfODP/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
 const ACADEMY_SHORT = 'أكاديمية السَّبَّاق';
 const LOGO_URL = 'https://lh3.googleusercontent.com/d/1gfHo2u7D7uDZqGs-Ed2sGGJPxlvVvYVb';
 const POSTPONE_FEE = 80;
-const REMINDER_DAY = 25;
-const AUTO_REMINDER_DAYS = [25, 27, 29];
+const REMINDER_DAY = 1;
+const AUTO_REMINDER_DAYS = [1, 3, 5];
 const AUTO_REMINDER_MAX_PER_MONTH = 3;
 
 const INSTAPAY_URL = 'https://ipn.eg/S/muhamedabdelaty/instapay/93UaEa';
@@ -1791,7 +1792,7 @@ function buildBalanceContext(){
   return ctx;
 }
 
-/** ⭐ المصدر الوحيد لرصيد الطالب في النظام كله */
+/** /** ⭐ المصدر الوحيد لرصيد الطالب في النظام كله */
 function computeStudentBalance(s, ctx){
   ctx = ctx || buildBalanceContext();
   const today     = new Date();
@@ -1819,6 +1820,8 @@ function computeStudentBalance(s, ctx){
       ...base,
       source: 'invoices', estimated: false,
       due, remaining,
+      // 💰 رصيد دائن = مدفوعات + خصومات − إجمالي المستحق
+      //    يُخصم تلقائياً من الفاتورة القادمة (invoice generator يخصمه عند إنشاء فاتورة الشهر التالي)
       credit: Math.max(0, paid + disc - due),
       billedPostponeFees: invoices.reduce((a, i) => a + (i.ppFees || 0), 0),
       deferredPostpones: deferred,
@@ -1840,6 +1843,7 @@ function computeStudentBalance(s, ctx){
     ...base,
     source: 'estimate', estimated: true,
     due: calc.due, remaining: calc.remaining,
+    // 💰 نفس الدلالة: يُخصم تلقائياً من الفاتورة القادمة عند توليدها
     credit: Math.max(0, paid + disc - calc.due),
     billedPostponeFees: allPPFees,
     deferredPostpones: [], deferredFees: 0,
@@ -2320,7 +2324,9 @@ function renderStudentRegistrationPreview(form){
     rows.push(`<div class="sp-row"><span class="k">🎯 رسوم المقابلة الفنية (مرة واحدة)</span><span class="v">${fmt(interview)} ج.م</span></div>`);
   }
   rows.push(`<div class="sp-row sp-total"><span class="k">💵 الإجمالي المطلوب</span><span class="v">${fmt(total)} ج.م</span></div>`);
-  const firstReminder = `25 ${AR_MONTHS[ssM-1]} ${ssY}`;
+  const _t = new Date();
+  const _remIdx = Math.max(ssY * 12 + (ssM - 1), _t.getFullYear() * 12 + _t.getMonth() + 1);
+  const firstReminder = `1 ${AR_MONTHS[_remIdx % 12]} ${Math.floor(_remIdx / 12)}`;
   let scenarioLabel = '';
   if(regD <= 10) scenarioLabel = '📋 القاعدة: يوم التسجيل ≤ 10 → الشهر الحالي كامل';
   else if(remDays <= 2) scenarioLabel = '📋 القاعدة: آخر يوم أو يومين → بدون رصيد افتتاحي';
@@ -3068,7 +3074,7 @@ function investCalc(name){
 function computeReminderData(){
   const now = new Date();
   const reminderDay = STATE.billing.reminderDay || REMINDER_DAY;
-  const isReminderPeriod = now.getDate() >= reminderDay;
+  const isReminderPeriod = now.getDate() <= 5; // 🆕 الفترة هي أول 5 أيام فقط
   const smBy = {};
   STATE.summary.forEach(s => { smBy[s.name] = s; });
 
@@ -3096,8 +3102,8 @@ function renderReminder(){
   try {
     const data = computeReminderData();
     const now = new Date();
-    const reminderDay = STATE.billing.reminderDay || REMINDER_DAY;
-    const isReminderPeriod = now.getDate() >= reminderDay;
+    // 🆕 الفترة هي أول 5 أيام فقط
+    const isReminderPeriod = now.getDate() <= 5;
     const auto = STATE_REMINDER.hasAuto;
     const monthLabelOf = (mk) => {
       const [y, m] = String(mk || '').split('-').map(Number);
@@ -3134,10 +3140,10 @@ function renderReminder(){
     const periodBadge = document.getElementById('reminderPeriodBadge');
     if (periodBadge) {
       if (isReminderPeriod) {
-        const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        periodBadge.innerHTML = `<span class="badge purple" style="font-size:12.5px;padding:7px 14px">🔔 فترة التذكير نشطة — فواتير <b>${AR_MONTHS[next.getMonth()]} ${next.getFullYear()}</b> صدرت</span>`;
+        periodBadge.innerHTML = `<span class="badge purple" style="font-size:12.5px;padding:7px 14px">🔔 فترة التذكير نشطة — فواتير شهر <b>${AR_MONTHS[now.getMonth()]} ${now.getFullYear()}</b></span>`;
       } else {
-        periodBadge.innerHTML = `<span class="badge off" style="font-size:12.5px;padding:7px 14px">⏰ الإصدار والتذكير يوم ${reminderDay} — متبقي ${reminderDay - now.getDate()} يوم</span>`;
+     	const daysLeft = Math.ceil((new Date(now.getFullYear(), now.getMonth() + 1, 1) - now) / 86400000);
+        periodBadge.innerHTML = `<span class="badge off" style="font-size:12.5px;padding:7px 14px">⏰ فواتير الشهر الجديد تصدر يوم 1 — متبقي ${daysLeft} يوم</span>`;
       }
     }
 
@@ -3226,9 +3232,8 @@ async function sendAllReminders(){
   } catch(err){ showToast('⚠️ ' + err.message); }
   finally { if (btn){ btn.disabled = false; btn.textContent = '📤 إرسال للجميع'; } }
 }
-
 async function installAutoReminder(){
-  if (!confirm('تفعيل التذكير التلقائي اليومي (25/27/29)؟')) return;
+  if (!confirm('تفعيل التذكير التلقائي اليومي (1/3/5)؟')) return;
   try { await apiPost('installAutoReminder', {}); STATE_REMINDER.hasAuto = true; showToast('✅ تم تفعيل التذكير التلقائي'); renderReminder(); }
   catch(err){ showToast('⚠️ ' + err.message); }
 }

@@ -204,6 +204,11 @@ td.num.blue{color:var(--blue)}
 .sd-row.con{grid-template-columns:36px 1fr 120px 2fr 34px 34px}
 .sd-row .ai-btn{width:34px;height:34px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(167,139,250,.08));color:var(--purple);border:1px solid rgba(167,139,250,.4);border-radius:8px;cursor:pointer;font-size:15px;transition:.18s}
 .sd-row .ai-btn:hover{background:var(--purple);color:#fff;transform:scale(1.06)}
+.sd-row .ai-btn:disabled,.btn-ai:disabled{opacity:.6;cursor:wait;transform:none}
+.btn-ai{background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(167,139,250,.08))!important;color:var(--purple)!important;border:1px solid rgba(167,139,250,.45)!important;font-weight:800}
+.btn-ai:hover{background:var(--purple)!important;color:#fff!important}
+.sd-row .ai-btn{width:34px;height:34px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(167,139,250,.08));color:var(--purple);border:1px solid rgba(167,139,250,.4);border-radius:8px;cursor:pointer;font-size:15px;transition:.18s}
+.sd-row .ai-btn:hover{background:var(--purple);color:#fff;transform:scale(1.06)}
 .sd-row .ai-btn:disabled{opacity:.6;cursor:wait;transform:none}
 
 .fab{position:fixed;bottom:26px;inset-inline-end:26px;width:60px;height:60px;border-radius:20px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;color:#06251c;font-size:26px;cursor:pointer;z-index:70;display:grid;place-items:center;box-shadow:0 15px 35px -10px var(--brand-glow);transition:.22s;font-weight:800}
@@ -714,6 +719,16 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 
   <!-- 📊 8 KPIs الأساسية -->
   <div class="kpi-grid" id="kpiGrid"></div>
+  <!-- 🤖 v11.6 — الملخص الذكي -->
+  <div class="card" id="aiDashCard" style="margin-bottom:22px;border-color:rgba(167,139,250,.35)">
+    <div class="card-head">
+      <h3>✨ ملخص الشهر الذكي</h3>
+      <span class="sub">من أرقام النظام فقط — بدون أي أسماء</span>
+      <span class="spacer"></span>
+      <button class="btn btn-ai" id="aiDashBtn" data-act="aiDashSummary" style="padding:6px 14px;font-size:12px">✨ توليد</button>
+    </div>
+    <div class="card-body" id="aiDashBody" style="padding:14px 18px"></div>
+  </div>
 
   <!-- 🔔 التنبيهات الذكية -->
   <div class="card" id="smartAlertsCard" style="margin-bottom:22px;display:none">
@@ -1429,7 +1444,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwzIWDni6ABu8WLRo1FDKz8V1G1YuQRZt492nFzOtEUutm16kcir5z8OF5e5cUoB5Al/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzsQZdFGfbogqtfRcp1lVPHDaJwP-tr6YhAl87oKq5bPRPk8OywwhIAW3Upjw5t-7oR/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
@@ -2002,6 +2017,23 @@ async function apiPost(action, data) {
   if (!json.ok) throw new Error(json.error || 'فشل الحفظ');
   return json;
 }
+/** 🤖 v11.6 — طلبات الذكاء الاصطناعي: مهلة 90 ثانية بدل 25 */
+async function aiPost(action, data) {
+  const res = await apiFetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, token: API_TOKEN, data })
+  }, 90000);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'فشل الطلب');
+  return json;
+}
+function aiErrMsg(err) {
+  return (err && err.name === 'AbortError')
+    ? 'الذكاء الاصطناعي استغرق وقتاً طويلاً — حاول مرة أخرى'
+    : ((err && err.message) || 'خطأ غير معروف');
+}
 </script>
 
 <script>
@@ -2492,6 +2524,48 @@ if(schPicker) {
       const container = formEl.querySelector('[data-session-container]');
       const ageRo = formEl.querySelector('[data-name="العمر"]');
       if(feeInp) feeInp.value = '0 ج.م';
+      // 🤖 v11.6 — صياغة ملاحظة المعلم لولي الأمر
+      const noteTa = formEl.querySelector('[data-name="ملاحظات"]');
+      if (noteTa && !formEl.querySelector('[data-ai-note]')) {
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';
+        bar.innerHTML = `<button type="button" class="btn btn-ai" data-ai-note style="padding:7px 14px;font-size:12.5px">✨ صياغة لولي الأمر</button><button type="button" class="btn" data-ai-undo style="padding:7px 12px;font-size:12px;display:none">↩️ رجوع للأصل</button><span style="font-size:11.5px;color:var(--text3);font-weight:600">اكتب الملاحظة باختصار ثم ✨ — وراجع النص قبل الحفظ</span>`;
+        noteTa.insertAdjacentElement('afterend', bar);
+        const btnAi = bar.querySelector('[data-ai-note]');
+        const btnUndo = bar.querySelector('[data-ai-undo]');
+        let originalNote = '';
+
+        btnAi.onclick = async () => {
+          const raw = noteTa.value.trim();
+          if (raw.length < 3) { showToast('⚠️ اكتب ملاحظة قصيرة الأول'); return; }
+          const fullName = String(stuSel3?.value || '').trim();
+          const first = fullName.split(/\s+/)[0] || '';
+          let safe = raw;
+          if (fullName) safe = safe.split(fullName).join('{الاسم}');
+          if (first.length > 1) safe = safe.split(first).join('{الاسم}');
+          btnAi.disabled = true; btnAi.textContent = '⏳ جاري الصياغة...';
+          try {
+            const r = await aiPost('polishTeacherNote', { note: safe, type: typeSel?.value || '' });
+            const lines = (r.lines || []).map(l => String(l).split('{الاسم}').join(first || 'الطالب').trim()).filter(Boolean);
+            if (!lines.length) throw new Error('لم يتم توليد نص');
+            originalNote = raw;
+            noteTa.value = lines.join('\n');
+            noteTa.dispatchEvent(new Event('input', { bubbles: true }));
+            btnUndo.style.display = '';
+            showToast('✨ تمت الصياغة — راجعها قبل الحفظ');
+          } catch (err) {
+            showToast('⚠️ ' + aiErrMsg(err));
+          } finally {
+            btnAi.disabled = false; btnAi.textContent = '✨ صياغة لولي الأمر';
+          }
+        };
+        btnUndo.onclick = () => {
+          if (!originalNote) return;
+          noteTa.value = originalNote;
+          btnUndo.style.display = 'none';
+          showToast('↩️ رجعت الملاحظة الأصلية');
+        };
+      }
 
 let currentInitialItems = [];
 let currentInitialText = '';
@@ -2669,45 +2743,42 @@ const renderReadingUI = () => {
     const idx = rowsBox.children.length + 1;
     const div = document.createElement('div');
     div.className = 'sd-row con';
-    div.innerHTML = `<span class="num">${idx}</span><select data-f="surah" class="surah-select">${surahOptions(surah)}</select><input type="text" data-f="verse" placeholder="رقم الآية (اختياري)" value="${escapeHtml(verse)}"><input type="text" data-f="note" placeholder="ملاحظة التدبر..." value="${escapeHtml(note)}"><button type="button" class="ai-btn" data-ai title="✨ توليد 5 فوائد تدبرية بالذكاء الاصطناعي">✨</button><button type="button" class="del-btn" data-del>✕</button>`;
+    div.innerHTML = `<span class="num">${idx}</span><select data-f="surah" class="surah-select">${surahOptions(surah)}</select><input type="text" data-f="verse" placeholder="رقم الآية (اختياري)" value="${escapeHtml(verse)}"><input type="text" data-f="note" placeholder="ملاحظة التدبر..." value="${escapeHtml(note)}"><button type="button" class="ai-btn" data-ai title="✨ 5 فوائد تدبرية (من المكتبة أولاً ثم الذكاء الاصطناعي)">✨</button><button type="button" class="del-btn" data-del>✕</button>`;
     rowsBox.appendChild(div);
     div.querySelector('[data-del]').onclick = () => { div.remove(); [...rowsBox.children].forEach((el, i) => el.querySelector('.num').textContent = i + 1); };
 
-    // 🤖 v11.5 — توليد الفوائد التدبرية بالذكاء الاصطناعي
+    // 🤖 v11.6 — فوائد التدبر: المكتبة أولاً، والذكاء الاصطناعي يكمّل
     const aiBtn = div.querySelector('[data-ai]');
     aiBtn.onclick = async () => {
       const s = div.querySelector('[data-f="surah"]').value;
       const v = div.querySelector('[data-f="verse"]').value.trim();
       if (!s) { showToast('⚠️ اختر السورة أولاً'); return; }
+      const inputs = [...learnedBox.querySelectorAll('[data-learned-val]')];
+      const existingList = inputs.map(i => i.value.trim()).filter(Boolean);
       aiBtn.disabled = true; aiBtn.textContent = '⏳';
       try {
-        // مهلة 90 ثانية — الذكاء الاصطناعي ممكن ياخد وقت أطول من باقي العمليات
-        const res = await apiFetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'generateTadabburInsights', token: API_TOKEN, data: { surah: s, verse: v } })
-        }, 90000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const r = await res.json();
-        if (!r.ok) throw new Error(r.error || 'فشل التوليد');
-
-        // تجاهل المكرر + املا الخانات الفاضية الأول
-        const inputs = [...learnedBox.querySelectorAll('[data-learned-val]')];
-        const existing = new Set(inputs.map(i => i.value.trim()).filter(Boolean));
+        const r = await aiPost('generateTadabburInsights', { surah: s, verse: v, exclude: existingList });
+        const existing = new Set(existingList);
         const empties = inputs.filter(i => !i.value.trim());
         let added = 0;
         (r.insights || []).forEach(txt => {
           txt = String(txt || '').trim();
           if (!txt || existing.has(txt)) return;
           existing.add(txt);
-          const slot = empties.shift();
-          if (slot) slot.value = txt; else createLearnedRow(txt);
+          let inp = empties.shift();
+          if (!inp) { createLearnedRow(txt); inp = learnedBox.lastElementChild.querySelector('[data-learned-val]'); }
+          inp.value = txt;
+          inp.dataset.surah = s;
+          inp.dataset.ai = '1';
+          inp.dataset.orig = txt;
           added++;
         });
-        showToast(added ? `✨ تمت إضافة ${added} فوائد من سورة ${s} — راجعها قبل الحفظ` : 'ℹ️ الفوائد موجودة بالفعل');
+        const lib = r.fromLibrary || 0, ai = r.fromAi || 0;
+        const src = lib && ai ? `📚 ${lib} من المكتبة + ✨ ${ai} جديدة` : lib ? `📚 ${lib} من المكتبة` : `✨ ${ai} جديدة`;
+        showToast(added ? `${src} — راجعها قبل الحفظ` : 'ℹ️ الفوائد موجودة بالفعل');
         learnedBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (err) {
-        showToast('⚠️ ' + (err.name === 'AbortError' ? 'استغرق التوليد وقتاً طويلاً — حاول مرة أخرى' : err.message));
+        showToast('⚠️ ' + aiErrMsg(err));
       } finally {
         aiBtn.disabled = false; aiBtn.textContent = '✨';
       }
@@ -2976,6 +3047,7 @@ if (status === 'حاضر') {
   const items = [];
   const nextItems = [];
   let learned = [];
+  let learnedMeta = [];   // 🆕 v11.6
   let tajweedText = '';
   let nextLessonText = '';
 
@@ -2988,8 +3060,15 @@ if (status === 'حاضر') {
       const obj = {}; row.querySelectorAll('[data-f]').forEach(f => { obj[f.dataset.f] = f.value.trim(); });
       if(obj.surah) nextItems.push(obj);
     });
+    const surahsInReport = items.map(i => i.surah).filter(Boolean);
     container.querySelectorAll('[data-learned-val]').forEach(inp => {
-      if(inp.value.trim()) learned.push(inp.value.trim());
+      const v = inp.value.trim();
+      if (!v) return;
+      learned.push(v);
+      learnedMeta.push({
+        s: inp.dataset.surah || (surahsInReport.length === 1 ? surahsInReport[0] : ''),
+        src: inp.dataset.ai === '1' ? (v === inp.dataset.orig ? 'ذكاء اصطناعي' : 'ذكاء اصطناعي (معدّلة)') : 'معلم'
+      });
     });
     const tajweedInp = container.querySelector('[data-name="tajweedText"]');
     if (tajweedInp) tajweedText = tajweedInp.value.trim();
@@ -3003,8 +3082,8 @@ if (status === 'حاضر') {
   ).join(' · ');
 
   data['الحصة القادمة'] = [nextItemsText, nextLessonText].filter(Boolean).join(' | ');
-  data['تفاصيل الحلقة'] = JSON.stringify({ 
-    type, items, nextItems, learned, tajweedText, nextLessonText 
+  data['تفاصيل الحلقة'] = JSON.stringify({
+    type, items, nextItems, learned, learnedMeta, tajweedText, nextLessonText
   });
 } // يقفل if (status === 'حاضر')
 } // يقفل if(CURRENT_FORM === 'studentReport')
@@ -5149,6 +5228,9 @@ case 'exportTable':        exportTableCSV(table); break;
       renderSmartAlerts();
       showToast('✅ تم تحديث التنبيهات');
       break;
+case 'aiDashSummary':
+      generateAiDashSummary();
+      break;
 }
 });
 
@@ -5210,6 +5292,82 @@ if (e.target && (e.target.id === 'invFilterStudent' || e.target.id === 'invFilte
 function showToast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 3000); }
 function showLoader(on){ document.getElementById('loader').classList.toggle('show', on); }
 
+/* 🤖 v11.6 — الملخص الذكي */
+function buildAiDashMetrics() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const pad = n => String(n).padStart(2, '0');
+  const dim = new Date(y, m + 1, 0).getDate();
+  const curStart = `${y}-${pad(m + 1)}-01`, curEnd = `${y}-${pad(m + 1)}-${pad(d)}`;
+  const pm = new Date(y, m - 1, 1), py = pm.getFullYear(), pmm = pm.getMonth();
+  const pdim = new Date(py, pmm + 1, 0).getDate();
+  const prevStart = `${py}-${pad(pmm + 1)}-01`, prevEnd = `${py}-${pad(pmm + 1)}-${pad(Math.min(d, pdim))}`;
+  const inR = (iso, a, b) => !!iso && iso >= a && iso <= b;
+  const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+  const collected = (a, b) => STATE.receipts.reduce((s, r) => s + (inR(r.date, a, b) ? (r.paid || 0) : 0), 0);
+  const spent = (a, b) => STATE.expenses.reduce((s, r) => s + (inR(toISODate(val(r, 'التاريخ')), a, b) ? numField(r, 'المبلغ') : 0), 0);
+  const att = (a, b, name) => {
+    const reps = STATE.reports.filter(r => inR(r.date, a, b) && r.status !== 'أجازة' && (!name || r.student === name));
+    const present = reps.filter(r => r.status === 'حاضر').length;
+    return { total: reps.length, rate: reps.length ? Math.round(present / reps.length * 100) : null, ratio: reps.length >= 3 ? present / reps.length : null, postponed: reps.filter(r => r.status === 'مؤجل').length, absent: reps.filter(r => r.status === 'غائب' || r.status === 'غياب بدون إذن').length };
+  };
+  const active = STATE.students.filter(s => s.status !== 'موقوف');
+  let drop = 0;
+  active.forEach(s => { const n = att(curStart, curEnd, s.name).ratio, p = att(prevStart, prevEnd, s.name).ratio; if (n !== null && p !== null && p - n >= 0.25) drop++; });
+  const aNow = att(curStart, curEnd), aPrev = att(prevStart, prevEnd);
+  const cNow = collected(curStart, curEnd), cPrev = collected(prevStart, prevEnd);
+  const late = STATE.summary.filter(s => s.state === 'متأخر');
+  return {
+    dayOfMonth: d, daysInMonth: dim,
+    collectedNow: cNow, collectedPrevSame: cPrev, collectChangePct: pct(cNow, cPrev),
+    expensesNow: spent(curStart, curEnd), expensesPrevSame: spent(prevStart, prevEnd),
+    attendanceRateNow: aNow.rate, attendanceRatePrevSame: aPrev.rate,
+    sessionsNow: aNow.total, postponedNow: aNow.postponed, absentNow: aNow.absent,
+    activeStudents: active.length,
+    newStudents: STATE.students.filter(s => inR(s.reg, curStart, curEnd)).length,
+    lateStudents: late.length,
+    lateRemaining: late.reduce((a, s) => a + (s.remaining || 0), 0),
+    totalRemaining: STATE.summary.reduce((a, s) => a + (s.remaining || 0), 0),
+    openInvoices: STATE.invoices.filter(i => i.status !== 'ملغاة' && i.remaining > 0.001).length,
+    attendanceDropStudents: drop
+  };
+}
+
+function renderAiDashSummary(data) {
+  const body = document.getElementById('aiDashBody');
+  if (!body) return;
+  let d = data;
+  if (!d) { try { d = JSON.parse(localStorage.getItem('sabaq_ai_dash') || 'null'); } catch (e) { d = null; } }
+  if (!d || d.month !== todayISO().slice(0, 7) || !Array.isArray(d.lines) || !d.lines.length) {
+    body.innerHTML = `<div style="color:var(--text3);font-size:13px;font-weight:600;line-height:1.9">اضغط <b style="color:var(--purple)">✨ توليد</b> لملخص من جملتين أو تلاتة عن أداء الشهر حتى النهارده.</div>`;
+    return;
+  }
+  body.innerHTML = `
+    <div style="font-size:14px;line-height:2;font-weight:600;color:var(--text)">${d.lines.map(l => `<div>• ${escapeHtml(l)}</div>`).join('')}</div>
+    <div style="margin-top:10px;font-size:11px;color:var(--text3);font-weight:600">🕒 ${escapeHtml(d.at || '')}</div>`;
+}
+
+async function generateAiDashSummary() {
+  const btn = document.getElementById('aiDashBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التحليل...'; }
+  try {
+    const r = await aiPost('aiDashboardSummary', { metrics: buildAiDashMetrics() });
+    const data = {
+      month: todayISO().slice(0, 7),
+      lines: r.lines || [],
+      at: new Date().toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }),
+      usage: r.usage || null
+    };
+    try { localStorage.setItem('sabaq_ai_dash', JSON.stringify(data)); } catch (e) {}
+    renderAiDashSummary(data);
+    showToast(r.cached ? '✨ الملخص محدّث (من الكاش)' : '✨ تم توليد الملخص');
+  } catch (err) {
+    showToast('⚠️ ' + aiErrMsg(err));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ توليد'; }
+  }
+}
+
 function renderAll(){
   renderKPIs();
   renderOpening();
@@ -5225,6 +5383,7 @@ function renderAll(){
   renderInvoices();
   renderTodaySnapshot();
   renderSmartAlerts();
+  renderAiDashSummary();
   const t = STATE.totals;
   document.getElementById('nb-students').textContent = t.students || 0;
   const nbRem = document.getElementById('nb-reminder');

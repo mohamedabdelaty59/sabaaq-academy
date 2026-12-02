@@ -666,6 +666,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="nav-label">الرئيسية</div>
     <div class="nav-item active" data-sec="dash"><span class="ic">📊</span> لوحة التحكم</div>
     <div class="nav-item" data-sec="students"><span class="ic">👨‍🎓</span> الطلاب <span class="nav-badge" id="nb-students">0</span></div>
+    <div class="nav-item" data-sec="pending"><span class="ic">📥</span> طلبات معلقة <span class="nav-badge" id="nb-pending" style="display:none">0</span></div>
     <div class="nav-item" data-sec="sessions"><span class="ic">📋</span> الحلقات والتقارير</div>
 
     <div class="nav-label">المالية</div>
@@ -791,6 +792,23 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </section>
 
+    <section class="section" id="sec-pending">
+      <div class="card">
+        <div class="card-head">
+          <h3>📥 طلبات التسجيل المعلقة</h3>
+          <span class="sub">بانتظار السداد — مش بتدخل الإحصائيات ولا الفواتير إلا بعد التفعيل</span>
+          <span class="spacer"></span>
+          <span class="badge gold" id="pendingCountBadge">0 طلب</span>
+          <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+        </div>
+        <div class="card-body p0"><div class="tbl-wrap">
+          <table style="min-width:900px">
+            <thead><tr><th>#</th><th>اسم الطالب</th><th>الهاتف</th><th>الباقة</th><th>السعر</th><th>الإقامة</th><th>العنوان</th><th>التاريخ</th><th>إجراء</th></tr></thead>
+            <tbody id="pendingBody"><tr><td colspan="9" style="text-align:center;padding:40px">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div></div>
+      </div>
+    </section>
     <!-- ═══════ الحلقات والتقارير ═══════ -->
     <section class="section" id="sec-sessions">
       <div class="sub-tabs">
@@ -1445,7 +1463,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwbsUUjlzuHh-_qEnM9L8d90kEsske7qD3roNskSKsJUzVhfEh4fXAvzksUhVcPs5kh/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby_HyMSFokdAwP1B1dqDTUNea5Rd8tajUNDo7g9xcluREj3FB6VUpy-Te0NtD7dJkS0/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
@@ -1634,7 +1652,10 @@ function hydrate(raw){
     };
   });
   STATE.opening = (raw.opening || []).filter(r => numField(r,'المبلغ') > 0);
-  STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name')).map((s,i) => {
+  const PENDING_ST = 'بانتظار السداد', REJECTED_ST = 'مرفوض';
+  const stOf_ = s => String(val(s,'الحالة','status') || '').trim();
+  STATE.pending = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) === PENDING_ST);
+  STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) !== PENDING_ST && stOf_(s) !== REJECTED_ST).map((s,i) => {
     const pkg = Number(val(s,'نوع الباقة','pkg'))||0;
     const sheetPrice = Number(val(s,'سعر الباقة','price'))||0;
     const pkgPrice = STATE.packages.find(p=>p.type===pkg)?.price || 0;
@@ -5001,7 +5022,7 @@ function buildCharts(){
    عشان lastSection المحفوظ + Ctrl+K + التنبيهات الذكية + بطاقات نبذة اليوم */
 const SEC_GROUPS = {
   dash:          { parent:'dash',      sub:null },
-
+  pending:       { parent:'pending',   sub:null },
   students:      { parent:'students',  sub:null },
   profile:       { parent:'students',  sub:null, drawer:true },
 
@@ -5047,12 +5068,14 @@ const PAGE_META_NEW = {
   reminders: { t:'التذكيرات والمتابعة',  s:'التذكير الشهري · متابعة الاستحقاقات' },
   invoices:  { t:'الفواتير',             s:'سجل الفواتير · أرصدة الطلاب · FIFO' },
   finance:   { t:'المالية',              s:'نظرة عامة · التقرير الشهري · الدخل · المصروفات · الاستثمارات' },
-  setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' }
+  setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' },
+  pending:   { t:'طلبات معلقة',          s:'طلاب بانتظار السداد والتفعيل' },
 };
 
 /* ═══ مصدر واحد لـ "اعمل render لما التبويب يتفتح" — بدل التكرار بين goTo و sub-tab ═══ */
 const PARENT_RENDERERS = {
-  dash: () => buildCharts()
+  dash: () => buildCharts(),
+  pending: () => renderPending(),
 };
 const SUB_RENDERERS = {
   reports:       () => renderReportsKPI(),
@@ -5573,6 +5596,63 @@ async function generateAiDashSummary() {
   }
 }
 
+function updatePendingBadge(){
+  const n = (STATE.pending || []).length;
+  const b = document.getElementById('nb-pending');
+  if (b) { b.textContent = n; b.style.display = n > 0 ? 'inline-flex' : 'none'; }
+}
+ 
+function renderPending(){
+  const list = STATE.pending || [];
+  const tbody = document.getElementById('pendingBody');
+  const badge = document.getElementById('pendingCountBadge');
+  updatePendingBadge();
+  if (badge) badge.textContent = list.length + ' طلب';
+  if (!tbody) return;
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات معلقة</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map((s, i) => {
+    const price = Number(val(s,'سعر الباقة','price')) || 0;
+    return `<tr>
+      <td><span class="idx">${i+1}</span></td>
+      <td class="name">${escapeHtml(val(s,'اسم الطالب','name') || '—')}</td>
+      <td>${escapeHtml(val(s,'رقم الهاتف الأول','phone') || '—')}</td>
+      <td>${escapeHtml(val(s,'نوع الباقة','pkg') || '—')}</td>
+      <td class="num">${fmt(price)} ج.م</td>
+      <td>${escapeHtml(val(s,'مكان الإقامة','residence') || '—')}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(val(s,'العنوان','address') || '—')}</td>
+      <td style="white-space:nowrap">${escapeHtml(fmtDateShort(toISODate(val(s,'تاريخ التسجيل','reg')) || ''))}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-primary" style="padding:5px 11px;font-size:11.5px" onclick="approveStudent(${i})">✅ تفعيل</button>
+        <button class="btn btn-danger" style="padding:5px 11px;font-size:11.5px" onclick="rejectStudent(${i})">❌ رفض</button>
+      </td></tr>`;
+  }).join('');
+}
+ 
+async function approveStudent(i){
+  const s = (STATE.pending || [])[i]; if (!s) return;
+  const name = String(val(s,'اسم الطالب','name')).trim();
+  if (!confirm(`تفعيل الطالب "${name}"؟\n\n• الحالة تتحول «نشط»\n• تتصدر فاتورته\n• يتبعت إيميل ترحيب`)) return;
+  try {
+    await apiPost('approveRegistration', { 'اسم الطالب': name });
+    await loadFromSheets();
+    showToast('✅ تم تفعيل الطالب وإصدار فاتورته');
+  } catch (e) { showToast('❌ ' + e.message); }
+}
+ 
+async function rejectStudent(i){
+  const s = (STATE.pending || [])[i]; if (!s) return;
+  const name = String(val(s,'اسم الطالب','name')).trim();
+  if (!confirm(`رفض طلب "${name}"؟\nالبيانات تفضل محفوظة في الشيت.`)) return;
+  try {
+    await apiPost('rejectRegistration', { 'اسم الطالب': name });
+    await loadFromSheets();
+    showToast('تم رفض الطلب');
+  } catch (e) { showToast('❌ ' + e.message); }
+}
+
 function renderAll(){
   renderKPIs();
   renderOpening();
@@ -5591,6 +5671,7 @@ function renderAll(){
   renderAiDashSummary();
   const t = STATE.totals;
   document.getElementById('nb-students').textContent = t.students || 0;
+  updatePendingBadge();
   const nbRem = document.getElementById('nb-reminder');
   if(nbRem){ const remData = computeReminderData(); const dueCount = remData.filter(d => !d.isPaid).length; nbRem.textContent = dueCount || '—'; nbRem.classList.toggle('alert', dueCount > 0); }
   document.getElementById('studentsCountBadge').textContent = `${t.students||0} طالب`;

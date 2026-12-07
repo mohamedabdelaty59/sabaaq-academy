@@ -666,7 +666,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="nav-label">الرئيسية</div>
     <div class="nav-item active" data-sec="dash"><span class="ic">📊</span> لوحة التحكم</div>
     <div class="nav-item" data-sec="students"><span class="ic">👨‍🎓</span> الطلاب <span class="nav-badge" id="nb-students">0</span></div>
-    <div class="nav-item" data-sec="pending"><span class="ic">📥</span> طلبات معلقة <span class="nav-badge" id="nb-pending" style="display:none">0</span></div>
+    <div class="nav-item" data-sec="pending"><span class="ic">📥</span> صندوق الطلبات <span class="nav-badge" id="nb-pending" style="display:none">0</span></div>
     <div class="nav-item" data-sec="sessions"><span class="ic">📋</span> الحلقات والتقارير</div>
 
     <div class="nav-label">المالية</div>
@@ -793,6 +793,49 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </section>
 
     <section class="section" id="sec-pending">
+      <div class="sub-tabs" id="inboxTabs">
+        <div class="sub-tab active" data-inbox="reg">📝 تسجيل الطلاب <span class="nav-badge" id="ib-reg">0</span></div>
+        <div class="sub-tab" data-inbox="con">🎙️ الاستشارات <span class="nav-badge" id="ib-con">0</span></div>
+        <div class="sub-tab" data-inbox="crs">🎓 الكورسات <span class="nav-badge" id="ib-crs">0</span></div>
+      </div>
+
+      <div class="inbox-pane" id="inbox-con" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <h3>🎙️ طلبات الاستشارات</h3>
+            <span class="sub">تأكيد الحجز يرسل بريدًا بتفاصيل الموعد ورابط Zoom</span>
+            <span class="spacer"></span>
+            <select id="conFilter" class="btn" onchange="renderInbox()"><option value="open">قيد المعالجة</option><option value="OK">مؤكدة</option><option value="CANCEL">ملغاة</option><option value="all">الكل</option></select>
+            <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+          </div>
+          <div class="card-body p0"><div class="tbl-wrap">
+            <table style="min-width:1000px">
+              <thead><tr><th>الطلب</th><th>ولي الأمر</th><th>الموعد</th><th>الموضوع</th><th>المبلغ</th><th>الحالة</th><th>إجراء</th></tr></thead>
+              <tbody id="conBody"></tbody>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="inbox-pane" id="inbox-crs" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <h3>🎓 تسجيلات الكورسات</h3>
+            <span class="sub">التأكيد بعد وصول التحويل — يُرسل بريد تأكيد للمشترك</span>
+            <span class="spacer"></span>
+            <select id="crsFilter" class="btn" onchange="renderInbox()"><option value="open">قيد المعالجة</option><option value="OK">مؤكدة</option><option value="CANCEL">ملغاة</option><option value="all">الكل</option></select>
+            <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+          </div>
+          <div class="card-body p0"><div class="tbl-wrap">
+            <table style="min-width:900px">
+              <thead><tr><th>الطلب</th><th>ولي الأمر</th><th>الكورس</th><th>السعر</th><th>الحالة</th><th>إجراء</th></tr></thead>
+              <tbody id="crsBody"></tbody>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="inbox-pane" id="inbox-reg">
       <div class="card">
         <div class="card-head">
           <h3>📥 طلبات التسجيل المعلقة</h3>
@@ -807,6 +850,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
             <tbody id="pendingBody"><tr><td colspan="9" style="text-align:center;padding:40px">جاري التحميل...</td></tr></tbody>
           </table>
         </div></div>
+      </div>
       </div>
     </section>
     <!-- ═══════ الحلقات والتقارير ═══════ -->
@@ -1485,6 +1529,7 @@ let STATE = {
   pkgChanges:[], quranSurahs:[], totals:{}, emailLog:[],
   // 🆕 v11.0 — نظام الفواتير
   invoices: [],
+  consultReqs: [], courseRegs: [],
   billing: { reminderDay: 25, postponeFee: 80, currentBillMonth: '' }
 };
 let STATE_REMINDER = { hasAuto: false };
@@ -1655,6 +1700,8 @@ function hydrate(raw){
   const PENDING_ST = 'بانتظار السداد', REJECTED_ST = 'مرفوض';
   const stOf_ = s => String(val(s,'الحالة','status') || '').trim();
   STATE.pending = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) === PENDING_ST);
+  STATE.consultReqs = raw.consultRequests || [];
+  STATE.courseRegs = raw.courseRegs || [];
   STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) !== PENDING_ST && stOf_(s) !== REJECTED_ST).map((s,i) => {
     const pkg = Number(val(s,'نوع الباقة','pkg'))||0;
     const sheetPrice = Number(val(s,'سعر الباقة','price'))||0;
@@ -5086,7 +5133,7 @@ const PAGE_META_NEW = {
   invoices:  { t:'الفواتير',             s:'سجل الفواتير · أرصدة الطلاب · FIFO' },
   finance:   { t:'المالية',              s:'نظرة عامة · التقرير الشهري · الدخل · المصروفات · الاستثمارات' },
   setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' },
-  pending:   { t:'طلبات معلقة',          s:'طلاب بانتظار السداد والتفعيل' },
+  pending:   { t:'صندوق الطلبات',         s:'تسجيل الطلاب · الاستشارات · الكورسات — من صفحة التسجيل العامة' },
 };
 
 /* ═══ مصدر واحد لـ "اعمل render لما التبويب يتفتح" — بدل التكرار بين goTo و sub-tab ═══ */
@@ -5613,8 +5660,15 @@ async function generateAiDashSummary() {
   }
 }
 
+const INBOX_OPEN_ = ['بانتظار السداد', 'قيد التأكيد'];
+function inboxCounts_(){
+  const open = r => INBOX_OPEN_.indexOf(String(r['الحالة'] || '').trim()) !== -1;
+  return { reg: (STATE.pending || []).length, con: (STATE.consultReqs || []).filter(open).length, crs: (STATE.courseRegs || []).filter(open).length };
+}
 function updatePendingBadge(){
-  const n = (STATE.pending || []).length;
+  const c = inboxCounts_();
+  ['reg','con','crs'].forEach(k => { const e = document.getElementById('ib-' + k); if (e) { e.textContent = c[k]; e.classList.toggle('alert', c[k] > 0); } });
+  const n = c.reg + c.con + c.crs;
   const b = document.getElementById('nb-pending');
   if (b) { b.textContent = n; b.style.display = n > 0 ? 'inline-flex' : 'none'; }
 }
@@ -5625,6 +5679,7 @@ function renderPending(){
   const badge = document.getElementById('pendingCountBadge');
   updatePendingBadge();
   if (badge) badge.textContent = list.length + ' طلب';
+  renderInbox();
   if (!tbody) return;
   if (!list.length) {
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات معلقة</td></tr>';
@@ -5648,6 +5703,92 @@ function renderPending(){
   }).join('');
 }
  
+
+/* ═══════════════ 📥 صندوق الطلبات الموحد (v13.0) ═══════════════ */
+const INBOX_ST_BADGE = { 'بانتظار السداد': 'gold', 'قيد التأكيد': 'blue', 'مؤكد': 'ok', 'ملغي': 'off' };
+function inboxWa_(phone, text){
+  let d = String(phone || '').replace(/\D/g, '');
+  if (/^01\d{9}$/.test(d)) d = '2' + d; else if (/^1\d{9}$/.test(d)) d = '20' + d;
+  return d ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(text || '') : '';
+}
+function inboxFilter_(list, f){
+  return list.filter(r => {
+    const st = String(r['الحالة'] || '').trim();
+    if (f === 'all') return true;
+    if (f === 'OK') return st === 'مؤكد';
+    if (f === 'CANCEL') return st === 'ملغي';
+    return INBOX_OPEN_.indexOf(st) !== -1;
+  }).slice().reverse();
+}
+function inboxArDate_(iso){
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return iso || '—';
+  return Number(m[3]) + ' ' + AR_MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+}
+function inboxStatus_(st){ return `<span class="badge ${INBOX_ST_BADGE[st] || 'off'}">${escapeHtml(st || '—')}</span>`; }
+function inboxActions_(r, kind){
+  const st = String(r['الحالة'] || '').trim(), ref = escapeHtml(r['رقم الطلب']);
+  const wa = inboxWa_(r['الهاتف'], 'السلام عليكم، بخصوص طلبكم رقم ' + r['رقم الطلب'] + ' — أكاديمية السَّبَّاق');
+  let b = '';
+  if (st !== 'مؤكد' && st !== 'ملغي') b += `<button class="btn btn-primary" style="padding:5px 11px;font-size:11.5px" onclick="inboxAct('${kind}','confirm','${ref}')">✅ تأكيد</button> `;
+  if (st !== 'ملغي') b += `<button class="btn btn-danger" onclick="inboxAct('${kind}','cancel','${ref}')">❌ إلغاء</button> `;
+  if (wa) b += `<a class="btn" style="padding:5px 11px;font-size:11.5px" href="${wa}" target="_blank" rel="noopener">💬</a>`;
+  return b;
+}
+function renderInbox(){
+  const cf = (document.getElementById('conFilter') || {}).value || 'open';
+  const kf = (document.getElementById('crsFilter') || {}).value || 'open';
+  const cb = document.getElementById('conBody'), kb = document.getElementById('crsBody');
+  if (cb) {
+    const rows = inboxFilter_(STATE.consultReqs || [], cf);
+    cb.innerHTML = rows.length ? rows.map(r => `<tr>
+      <td><b>${escapeHtml(r['رقم الطلب'])}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml(r['تاريخ الطلب'] || '')}</div></td>
+      <td class="name">${escapeHtml(r['اسم ولي الأمر'])}<div style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['الهاتف'] || '')}<br>${escapeHtml(r['البريد'] || '')}</div></td>
+      <td style="white-space:nowrap">${escapeHtml(inboxArDate_(r['تاريخ الموعد']))}<div style="font-size:12px;color:var(--text2)">${escapeHtml((r['من'] || '') + ' – ' + (r['إلى'] || ''))}</div></td>
+      <td style="max-width:240px"><b>${escapeHtml(r['موضوع الاستشارة'] || '')}</b><div style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['تفاصيل'] || '')}</div></td>
+      <td class="num">${Number(r['المبلغ']) > 0 ? fmt(r['المبلغ']) + ' ج.م' : 'مجانية'}</td>
+      <td>${inboxStatus_(String(r['الحالة'] || '').trim())}${r['رابط Zoom'] ? `<div><a href="${escapeHtml(r['رابط Zoom'])}" target="_blank" rel="noopener" style="font-size:11.5px">🎥 Zoom</a></div>` : ''}</td>
+      <td style="white-space:nowrap">${inboxActions_(r, 'consult')}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
+  }
+  if (kb) {
+    const rows = inboxFilter_(STATE.courseRegs || [], kf);
+    kb.innerHTML = rows.length ? rows.map(r => `<tr>
+      <td><b>${escapeHtml(r['رقم الطلب'])}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml(r['تاريخ الطلب'] || '')}</div></td>
+      <td class="name">${escapeHtml(r['اسم ولي الأمر'])}<div style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['الهاتف'] || '')}<br>${escapeHtml(r['البريد'] || '')}</div></td>
+      <td>${escapeHtml(r['الكورس'] || '')}<div style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['ملاحظات'] || '')}</div></td>
+      <td class="num">${Number(r['السعر']) > 0 ? fmt(r['السعر']) + ' ج.م' : 'مجاني'}</td>
+      <td>${inboxStatus_(String(r['الحالة'] || '').trim())}</td>
+      <td style="white-space:nowrap">${inboxActions_(r, 'course')}</td></tr>`).join('')
+      : '<tr><td colspan="6" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
+  }
+}
+function inboxTab(k){
+  document.querySelectorAll('#inboxTabs .sub-tab').forEach(t => t.classList.toggle('active', t.dataset.inbox === k));
+  ['reg','con','crs'].forEach(x => { const p = document.getElementById('inbox-' + x); if (p) p.style.display = x === k ? '' : 'none'; });
+}
+document.getElementById('inboxTabs').addEventListener('click', e => { const t = e.target.closest('[data-inbox]'); if (t) inboxTab(t.dataset.inbox); });
+
+async function inboxAct(kind, op, ref){
+  const data = { ref: ref };
+  if (op === 'confirm' && kind === 'consult') {
+    const z = prompt('الصق رابط اجتماع Zoom للطلب ' + ref + ' (يبدأ بـ https://)');
+    if (z === null) return;
+    data.zoom = z.trim();
+    if (!/^https:\/\/\S+$/i.test(data.zoom)) { showToast('⚠️ الرابط غير صحيح'); return; }
+  } else if (op === 'confirm' && kind === 'course') {
+    const z = prompt('الصق رابط حضور الكورس للطلب ' + ref + ' (يبدأ بـ https://)\nاتركه فارغًا لو هترسله لاحقًا');
+    if (z === null) return;
+    data.link = z.trim();
+    if (data.link && !/^https:\/\/\S+$/i.test(data.link)) { showToast('⚠️ الرابط غير صحيح'); return; }
+  } else if (!confirm((op === 'confirm' ? 'تأكيد' : 'إلغاء') + ' الطلب ' + ref + '؟')) return;
+  const action = (op === 'confirm' ? 'confirm' : 'cancel') + (kind === 'consult' ? 'Consult' : 'Course');
+  try {
+    const r = await apiPost(action, data);
+    showToast('✅ ' + (r.message || 'تم'));
+    await loadFromSheets();
+  } catch (err) { showToast('⚠️ ' + err.message); }
+}
+
 function registerFromPending(i) {
   const s = (STATE.pending || [])[i];
   if (!s) return;

@@ -672,6 +672,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="nav-label">المالية</div>
     <div class="nav-item" data-sec="collect"><span class="ic">💰</span> التحصيل</div>
     <div class="nav-item" data-sec="reminders"><span class="ic">🔔</span> التذكيرات والمتابعة <span class="nav-badge" id="nb-reminder">—</span></div>
+    <div class="nav-item" data-sec="slots"><span class="ic">🕐</span> إدارة المواعيد</div>
     <div class="nav-item" data-sec="invoices"><span class="ic">🧾</span> الفواتير <span class="nav-badge" id="nb-invoices">0</span></div>
     <div class="nav-item" data-sec="finance"><span class="ic">💎</span> المالية</div>
 
@@ -793,6 +794,15 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </section>
 
     <section class="section" id="sec-pending">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <h3>📊 ملخص الاستشارات والكورسات</h3>
+          <span class="sub">المؤكَّد فقط — الإيراد يُسجَّل تلقائيًا في «مصادر دخل أخرى» عند التأكيد</span>
+          <span class="spacer"></span>
+          <select id="inboxMonth" class="btn" onchange="renderInboxSummary()"></select>
+        </div>
+        <div class="card-body"><div class="kpi-grid" id="inboxSummary"></div></div>
+      </div>
       <div class="sub-tabs" id="inboxTabs">
         <div class="sub-tab active" data-inbox="reg">📝 تسجيل الطلاب <span class="nav-badge" id="ib-reg">0</span></div>
         <div class="sub-tab" data-inbox="con">🎙️ الاستشارات <span class="nav-badge" id="ib-con">0</span></div>
@@ -1053,6 +1063,18 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 </section>
 
 <!-- ═══════ الفواتير + أرصدة الطلاب ═══════ -->
+<section class="section" id="sec-slots">
+  <div class="card">
+    <div class="card-head">
+      <h3>🕐 جدول المواعيد الأسبوعي</h3>
+      <span class="sub">اضغط على أي موعد للتعديل · 🟢 مفتوح · ⚫ مقفول · 🎙️ استشارة · الأسماء = الطلاب الشاغلون للساعة</span>
+      <span class="spacer"></span>
+      <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+      <button class="btn btn-add" onclick="slotEdit(null)">➕ موعد جديد</button>
+    </div>
+    <div class="card-body p0"><div class="tbl-wrap" id="slotsWrap"></div></div>
+  </div>
+</section>
 <section class="section" id="sec-invoices">
   <div class="reminder-hero" style="border-color:rgba(77,157,255,.4);background:linear-gradient(135deg,rgba(77,157,255,.16),rgba(77,157,255,.04))">
     <div class="rh-ic" style="background:linear-gradient(135deg,var(--blue),#2d7be0)">🧾</div>
@@ -1529,7 +1551,7 @@ let STATE = {
   pkgChanges:[], quranSurahs:[], totals:{}, emailLog:[],
   // 🆕 v11.0 — نظام الفواتير
   invoices: [],
-  consultReqs: [], courseRegs: [],
+  consultReqs: [], courseRegs: [], slots: [],
   billing: { reminderDay: 25, postponeFee: 80, currentBillMonth: '' }
 };
 let STATE_REMINDER = { hasAuto: false };
@@ -1700,6 +1722,7 @@ function hydrate(raw){
   const PENDING_ST = 'بانتظار السداد', REJECTED_ST = 'مرفوض';
   const stOf_ = s => String(val(s,'الحالة','status') || '').trim();
   STATE.pending = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) === PENDING_ST);
+  STATE.slots = raw.slots || [];
   STATE.consultReqs = raw.consultRequests || [];
   STATE.courseRegs = raw.courseRegs || [];
   STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) !== PENDING_ST && stOf_(s) !== REJECTED_ST).map((s,i) => {
@@ -4262,6 +4285,7 @@ function renderStudents(filter=''){
         <button class="btn btn-add" data-act="openReportFor" data-name="${escapeHtml(s.name)}" title="تقرير" style="padding:5px 10px;font-size:12px">📋</button>
         <button class="btn btn-pay" data-act="changePackage" data-name="${escapeHtml(s.name)}" title="باقة">🔄</button>
         <button class="btn btn-print" data-act="editStudent" data-name="${escapeHtml(s.name)}" title="تعديل">✏️</button>
+        ${String(s.status || '').trim() === 'موقوف' ? `<button class="btn btn-primary" data-act="reinstate" data-name="${escapeHtml(s.name)}" title="إعادة تفعيل" style="padding:5px 10px;font-size:12px">🔁 عودة</button>` : ''}
       </td>
     </tr>`).join('');
 }
@@ -5087,6 +5111,7 @@ function buildCharts(){
 const SEC_GROUPS = {
   dash:          { parent:'dash',      sub:null },
   pending:       { parent:'pending',   sub:null },
+  slots:         { parent:'slots',     sub:null },
   students:      { parent:'students',  sub:null },
   profile:       { parent:'students',  sub:null, drawer:true },
 
@@ -5133,6 +5158,7 @@ const PAGE_META_NEW = {
   invoices:  { t:'الفواتير',             s:'سجل الفواتير · أرصدة الطلاب · FIFO' },
   finance:   { t:'المالية',              s:'نظرة عامة · التقرير الشهري · الدخل · المصروفات · الاستثمارات' },
   setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' },
+  slots:     { t:'إدارة المواعيد',     s:'افتح/اقفل ساعات الحلقات والاستشارات — تظهر في الصفحة العامة خلال دقيقة' },
   pending:   { t:'صندوق الطلبات',         s:'تسجيل الطلاب · الاستشارات · الكورسات — من صفحة التسجيل العامة' },
 };
 
@@ -5140,6 +5166,7 @@ const PAGE_META_NEW = {
 const PARENT_RENDERERS = {
   dash: () => buildCharts(),
   pending: () => renderPending(),
+  slots: () => renderSlots(),
 };
 const SUB_RENDERERS = {
   reports:       () => renderReportsKPI(),
@@ -5487,6 +5514,7 @@ case 'sendReminder':       sendReminder(name, t); break;
 case 'openReportFor':      openStudentReportFor(name); break;
 case 'changePackage':      changeStudentPackage(name); break;
 case 'editStudent':        editStudentPrice(name); break;
+case 'reinstate':          openReinstate(name); break;
 case 'printStudentReport': printStudentReport(Number(id)); break;
 case 'resendReportEmail':  resendReportEmail(Number(id)); break;
 case 'printReceipt':       printReceipt(Number(id)); break;
@@ -5734,7 +5762,27 @@ function inboxActions_(r, kind){
   if (wa) b += `<a class="btn" style="padding:5px 11px;font-size:11.5px" href="${wa}" target="_blank" rel="noopener">💬</a>`;
   return b;
 }
+function renderInboxSummary(){
+  const sel = document.getElementById('inboxMonth'), box = document.getElementById('inboxSummary');
+  if (!sel || !box) return;
+  const mk = d => String(d || '').slice(0, 7);
+  const con = (STATE.consultReqs || []).filter(r => String(r['الحالة']).trim() === 'مؤكد');
+  const crs = (STATE.courseRegs || []).filter(r => String(r['الحالة']).trim() === 'مؤكد');
+  const mConfirm = r => mk(r['تاريخ التأكيد'] || r['تاريخ الموعد'] || r['تاريخ الطلب']);
+  const months = [...new Set([...con.map(r => mk(r['تاريخ الموعد'])), ...crs.map(mConfirm), mk(todayISO())].filter(Boolean))].sort().reverse();
+  const keep = sel.value;
+  sel.innerHTML = months.map(m => { const [y, mm] = m.split('-').map(Number); return `<option value="${m}">${AR_MONTHS[mm - 1]} ${y}</option>`; }).join('');
+  sel.value = months.includes(keep) ? keep : months[0];
+  const m = sel.value;
+  const c1 = con.filter(r => mk(r['تاريخ الموعد']) === m), c2 = crs.filter(r => mConfirm(r) === m);
+  const s1 = c1.reduce((a, r) => a + (Number(r['المبلغ']) || 0), 0), s2 = c2.reduce((a, r) => a + (Number(r['السعر']) || 0), 0);
+  const kpi = (ic, l, v) => `<div class="kpi" style="--accent:var(--brand);--accent-bg:rgba(45,212,167,.12)"><div class="kpi-head"><div class="kpi-ic">${ic}</div></div><div class="kpi-val" style="color:var(--brand)">${v}</div><div class="kpi-lbl">${l}</div></div>`;
+  box.innerHTML = kpi('🎙️', 'استشارات مؤكدة', c1.length) + kpi('💰', 'دخل الاستشارات', fmt(s1) + ' ج.م') +
+                  kpi('🎓', 'تسجيلات كورسات مؤكدة', c2.length) + kpi('💰', 'دخل الكورسات', fmt(s2) + ' ج.م') +
+                  kpi('📈', 'الإجمالي', fmt(s1 + s2) + ' ج.م');
+}
 function renderInbox(){
+  try { renderInboxSummary(); } catch (e) { console.warn(e); }
   const cf = (document.getElementById('conFilter') || {}).value || 'open';
   const kf = (document.getElementById('crsFilter') || {}).value || 'open';
   const cb = document.getElementById('conBody'), kb = document.getElementById('crsBody');
@@ -5789,6 +5837,107 @@ async function inboxAct(kind, op, ref){
   } catch (err) { showToast('⚠️ ' + err.message); }
 }
 
+/* ═══════════════ 🪟 نافذة صغيرة عامة + إدارة المواعيد + عودة الموقوف (v13.1) ═══════════════ */
+function miniModal(title, bodyHtml, okLabel, onOk){
+  const old = document.getElementById('miniModal'); if (old) old.remove();
+  const m = document.createElement('div');
+  m.id = 'miniModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px">
+    <h3 style="margin:0 0 14px">${title}</h3><div id="miniBody">${bodyHtml}</div>
+    <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+      <button class="btn" id="miniCancel">إلغاء</button>
+      ${okLabel ? `<button class="btn btn-primary" id="miniOk">${okLabel}</button>` : ''}
+    </div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.querySelector('#miniCancel').onclick = close;
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  if (okLabel) m.querySelector('#miniOk').onclick = async () => {
+    const b = m.querySelector('#miniOk'); b.disabled = true;
+    try { const r = await onOk(m); if (r !== false) close(); else b.disabled = false; } catch (err) { showToast('⚠️ ' + err.message); b.disabled = false; }
+  };
+  return m;
+}
+const MM_INPUT = 'style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font:inherit"';
+
+/* ── إدارة المواعيد ── */
+const SLOT_DAYS = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+function renderSlots(){
+  const wrap = document.getElementById('slotsWrap'); if (!wrap) return;
+  const list = STATE.slots || [];
+  if (!list.length) { wrap.innerHTML = '<div style="padding:40px;text-align:center">لا توجد مواعيد. شغّل setupPublicSheets في الباك أو أضف موعدًا.</div>'; return; }
+  const hours = [...new Map(list.map(s => [s.startMin + '|' + s.end, s])).values()].sort((a, b) => a.startMin - b.startMin);
+  const cell = (hr, day) => {
+    const items = list.filter(s => s.day === day && s.startMin === hr.startMin && s.end === hr.end);
+    return items.map(s => {
+      const occ = (s.occupants || []).map(o => `<div style="font-size:11px;color:${o.pending ? 'var(--gold)' : 'var(--text2)'}">${o.pending ? '⏳ ' : '👤 '}${escapeHtml(o.name)}</div>`).join('');
+      const full = s.type === 'حلقة' && (s.occupants || []).length >= s.cap;
+      const col = !s.open ? 'var(--text3)' : full ? 'var(--gold)' : 'var(--brand)';
+      return `<div onclick="slotEdit(${s.row})" style="cursor:pointer;border:1px solid ${col};border-radius:10px;padding:6px 8px;margin-bottom:5px;background:var(--card2);min-width:110px">
+        <div style="font-weight:800;font-size:12px;color:${col}">${s.type === 'استشارة' ? '🎙️ استشارة' : '📖 حلقة'} · ${s.open ? (full ? 'ممتلئ' : 'مفتوح') : 'مقفول'}</div>${occ}
+        ${s.note ? `<div style="font-size:10.5px;color:var(--text3)">${escapeHtml(s.note)}</div>` : ''}</div>`;
+    }).join('') || '<span style="color:var(--text3)">—</span>';
+  };
+  wrap.innerHTML = `<table style="min-width:980px"><thead><tr><th>الساعة</th>${SLOT_DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>` +
+    hours.map(hr => `<tr><td style="white-space:nowrap;font-weight:800">${escapeHtml(hr.start)} – ${escapeHtml(hr.end)}</td>${SLOT_DAYS.map(d => `<td style="vertical-align:top">${cell(hr, d)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+function slotEdit(row){
+  const s = row ? (STATE.slots || []).find(x => x.row === row) : null;
+  const sel = (id, opts, cur) => `<select id="${id}" ${MM_INPUT}>${opts.map(o => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+  const body = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <label>اليوم${sel('slDay', SLOT_DAYS, s ? s.day : 'السبت')}</label>
+    <label>النوع${sel('slType', ['حلقة', 'استشارة'], s ? s.type : 'حلقة')}</label>
+    <label>من<input id="slFrom" ${MM_INPUT} placeholder="6:00 م" value="${s ? escapeHtml(s.start) : ''}"></label>
+    <label>إلى<input id="slTo" ${MM_INPUT} placeholder="7:00 م" value="${s ? escapeHtml(s.end) : ''}"></label>
+    <label>السعة<input id="slCap" type="number" min="1" ${MM_INPUT} value="${s ? s.cap : 1}"></label>
+    <label>الحالة${sel('slOpen', ['مفتوح', 'مقفول'], s ? (s.open ? 'مفتوح' : 'مقفول') : 'مفتوح')}</label>
+    <label style="grid-column:1/-1">ملاحظة<input id="slNote" ${MM_INPUT} value="${s ? escapeHtml(s.note) : ''}"></label></div>
+    ${s && (s.occupants || []).length ? `<p style="margin-top:10px;font-size:12.5px;color:var(--gold)">⚠️ شاغلو الموعد: ${s.occupants.map(o => escapeHtml(o.name)).join('، ')} — إقفاله لا يلغي حجزهم الحالي.</p>` : ''}
+    ${s ? '<button class="btn btn-danger" id="slDel" style="margin-top:10px">🗑️ حذف الموعد</button>' : ''}`;
+  const m = miniModal(s ? '✏️ تعديل موعد' : '➕ موعد جديد', body, 'حفظ', async (mm) => {
+    const g = id => mm.querySelector('#' + id).value.trim();
+    const r = await apiPost('saveSlot', { row: s ? s.row : undefined, day: g('slDay'), type: g('slType'), start: g('slFrom'), end: g('slTo'),
+      cap: g('slCap'), open: g('slOpen') === 'مفتوح', note: g('slNote') });
+    showToast('✅ ' + (r.message || 'تم')); await loadFromSheets();
+  });
+  const del = m.querySelector('#slDel');
+  if (del) del.onclick = async () => {
+    if (!confirm('حذف هذا الموعد نهائيًا؟')) return;
+    try { const r = await apiPost('deleteSlot', { row: s.row }); showToast('✅ ' + r.message); m.remove(); await loadFromSheets(); } catch (e) { showToast('⚠️ ' + e.message); }
+  };
+}
+
+/* ── إعادة تفعيل طالب موقوف ── */
+async function openReinstate(name){
+  let q;
+  try { showToast('⏳ جاري حساب عرض العودة...'); const r = await apiPost('reinstatePreview', { name }); q = r.quote; }
+  catch (err) { showToast('⚠️ ' + err.message); return; }
+  const mn = k => { const [y, m] = String(k).split('-').map(Number); return (AR_MONTHS[m - 1] || k) + ' ' + y; };
+  const row = (l, v, strong) => `<tr><td style="padding:6px 0;${strong ? 'font-weight:900' : ''}">${l}</td><td style="text-align:left;padding:6px 0;${strong ? 'font-weight:900;color:var(--brand)' : ''}">${v}</td></tr>`;
+  const body = `<p style="margin:0 0 10px;color:var(--text2)">${escapeHtml(q.name)}${q.stopDate ? ` — موقوف منذ ${fmtDateShort(q.stopDate)} (${q.stopDays} يوم)` : ''}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+      ${q.prevDebt > 0 ? row('📌 مديونية سابقة مقيّدة عليه' + ` <small style="color:var(--text3)">(${q.prevInvoices.map(i => i.no).join('، ')})</small>`, fmt(q.prevDebt) + ' ج.م') : row('📌 مديونية سابقة', 'لا يوجد')}
+      ${row('🗓️ الشهر الأول — ' + mn(q.startMonth) + (q.opening ? ' (شامل نسبة افتتاحية ' + fmt(q.opening) + ')' : ''), fmt(q.price + q.opening) + ' ج.م')}
+      ${row('🗓️ الشهر الثاني — ' + mn(q.startMonth2), fmt(q.price) + ' ج.م')}
+      ${q.postponeFees > 0 ? row('⏳ رسوم تأجيل غير مفوترة (' + q.postponeCount + ')', fmt(q.postponeFees) + ' ج.م') : ''}
+      <tr><td style="padding:6px 0">🎙️ رسوم المقابلة${q.waived ? ' <small style="color:var(--brand)">(معفاة — عودة سريعة)</small>' : ''}</td>
+        <td style="text-align:left"><input id="rnFee" type="number" min="0" value="${q.interview}" style="width:90px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text)"> ج.م</td></tr>
+      <tr><td colspan="2"><hr style="border:0;border-top:1px dashed var(--border)"></td></tr>
+      ${row('💵 الإجمالي المطلوب عند العودة', '<span id="rnTotal">' + fmt(q.grandTotal) + '</span> ج.م', true)}
+    </table>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" id="rnMail" ${q.email ? 'checked' : 'disabled'}> إرسال بريد بالتفاصيل وطرق السداد ${q.email ? '' : '(لا يوجد بريد)'}</label>
+    <p style="margin:10px 0 0;font-size:12px;color:var(--text3)">سيتحول الطالب إلى «نشط» ويبدأ اشتراكه الجديد من ${mn(q.startMonth)}، وتبقى مديونيته القديمة في فواتيره.</p>`;
+  const m = miniModal('🔁 إعادة تفعيل طالب', body, '✅ تأكيد العودة', async (mm) => {
+    const fee = Number(mm.querySelector('#rnFee').value) || 0;
+    const r = await apiPost('reinstateStudent', { name: q.name, interviewFee: fee, notify: mm.querySelector('#rnMail').checked });
+    showToast('✅ ' + r.message); await loadFromSheets();
+  });
+  m.querySelector('#rnFee').addEventListener('input', e => {
+    m.querySelector('#rnTotal').textContent = fmt(q.grandTotal - q.interview + (Number(e.target.value) || 0));
+  });
+}
+
 function registerFromPending(i) {
   const s = (STATE.pending || [])[i];
   if (!s) return;
@@ -5830,8 +5979,10 @@ async function rejectStudent(i){
   const s = (STATE.pending || [])[i]; if (!s) return;
   const name = String(val(s,'اسم الطالب','name')).trim();
   if (!confirm('رفض طلب «' + name + '»؟\nلن يُصدر له معرّف ولا فاتورة.')) return;
+  const reason = prompt('سبب الرفض (يصل لولي الأمر على بريده — اتركه فارغًا لرفض بدون سبب):', '');
+  if (reason === null) return;
   try {
-    await apiPost('rejectRegistration', { _key: name });
+    await apiPost('rejectRegistration', { _key: name, reason: reason.trim() });
     showToast('✅ تم رفض الطلب');
     await loadFromSheets();
   } catch (err) { showToast('⚠️ ' + err.message); }

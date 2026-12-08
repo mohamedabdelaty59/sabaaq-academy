@@ -807,6 +807,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         <div class="sub-tab active" data-inbox="reg">📝 تسجيل الطلاب <span class="nav-badge" id="ib-reg">0</span></div>
         <div class="sub-tab" data-inbox="con">🎙️ الاستشارات <span class="nav-badge" id="ib-con">0</span></div>
         <div class="sub-tab" data-inbox="crs">🎓 الكورسات <span class="nav-badge" id="ib-crs">0</span></div>
+        <div class="sub-tab" data-inbox="chg">🔁 تعديل موعد/باقة <span class="nav-badge" id="ib-chg">0</span></div>
       </div>
 
       <div class="inbox-pane" id="inbox-con" style="display:none">
@@ -840,6 +841,24 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
             <table style="min-width:900px">
               <thead><tr><th>الطلب</th><th>ولي الأمر</th><th>الكورس</th><th>السعر</th><th>الحالة</th><th>إجراء</th></tr></thead>
               <tbody id="crsBody"></tbody>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="inbox-pane" id="inbox-chg" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <h3>🔁 طلبات تعديل الموعد / الباقة</h3>
+            <span class="sub">التنفيذ يغيّر بيانات الطالب فورًا، والرسوم تُضاف على فاتورة الشهر المقبل · لا تعديل مجاني</span>
+            <span class="spacer"></span>
+            <select id="chgFilter" class="btn" onchange="renderInbox()"><option value="open">بانتظار المراجعة</option><option value="DONE">منفّذة</option><option value="REJ">مرفوضة</option><option value="all">الكل</option></select>
+            <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+          </div>
+          <div class="card-body p0"><div class="tbl-wrap">
+            <table style="min-width:1000px">
+              <thead><tr><th>الطلب</th><th>الطالب</th><th>التعديل</th><th>الرسوم / السريان</th><th>الحالة</th><th>إجراء</th></tr></thead>
+              <tbody id="chgBody"></tbody>
             </table>
           </div></div>
         </div>
@@ -1551,7 +1570,7 @@ let STATE = {
   pkgChanges:[], quranSurahs:[], totals:{}, emailLog:[],
   // 🆕 v11.0 — نظام الفواتير
   invoices: [],
-  consultReqs: [], courseRegs: [], slots: [],
+  consultReqs: [], courseRegs: [], changeReqs: [], slots: [],
   billing: { reminderDay: 25, postponeFee: 80, currentBillMonth: '' }
 };
 let STATE_REMINDER = { hasAuto: false };
@@ -1725,6 +1744,7 @@ function hydrate(raw){
   STATE.slots = raw.slots || [];
   STATE.consultReqs = raw.consultRequests || [];
   STATE.courseRegs = raw.courseRegs || [];
+  STATE.changeReqs = raw.changeRequests || [];
   STATE.students = (raw.students||[]).filter(s => val(s,'اسم الطالب','name') && stOf_(s) !== PENDING_ST && stOf_(s) !== REJECTED_ST).map((s,i) => {
     const pkg = Number(val(s,'نوع الباقة','pkg'))||0;
     const sheetPrice = Number(val(s,'سعر الباقة','price'))||0;
@@ -5691,12 +5711,13 @@ async function generateAiDashSummary() {
 const INBOX_OPEN_ = ['بانتظار السداد', 'قيد التأكيد'];
 function inboxCounts_(){
   const open = r => INBOX_OPEN_.indexOf(String(r['الحالة'] || '').trim()) !== -1;
-  return { reg: (STATE.pending || []).length, con: (STATE.consultReqs || []).filter(open).length, crs: (STATE.courseRegs || []).filter(open).length };
+  return { reg: (STATE.pending || []).length, con: (STATE.consultReqs || []).filter(open).length, crs: (STATE.courseRegs || []).filter(open).length,
+           chg: (STATE.changeReqs || []).filter(r => String(r['الحالة'] || '').trim() === 'بانتظار المراجعة').length };
 }
 function updatePendingBadge(){
   const c = inboxCounts_();
-  ['reg','con','crs'].forEach(k => { const e = document.getElementById('ib-' + k); if (e) { e.textContent = c[k]; e.classList.toggle('alert', c[k] > 0); } });
-  const n = c.reg + c.con + c.crs;
+  ['reg','con','crs','chg'].forEach(k => { const e = document.getElementById('ib-' + k); if (e) { e.textContent = c[k]; e.classList.toggle('alert', c[k] > 0); } });
+  const n = c.reg + c.con + c.crs + c.chg;
   const b = document.getElementById('nb-pending');
   if (b) { b.textContent = n; b.style.display = n > 0 ? 'inline-flex' : 'none'; }
 }
@@ -5733,7 +5754,7 @@ function renderPending(){
  
 
 /* ═══════════════ 📥 صندوق الطلبات الموحد (v13.0) ═══════════════ */
-const INBOX_ST_BADGE = { 'بانتظار السداد': 'gold', 'قيد التأكيد': 'blue', 'مؤكد': 'ok', 'ملغي': 'off' };
+const INBOX_ST_BADGE = { 'بانتظار السداد': 'gold', 'قيد التأكيد': 'blue', 'مؤكد': 'ok', 'ملغي': 'off', 'بانتظار المراجعة': 'gold', 'منفّذ': 'ok', 'مرفوض': 'off' };
 function inboxWa_(phone, text){
   let d = String(phone || '').replace(/\D/g, '');
   if (/^01\d{9}$/.test(d)) d = '2' + d; else if (/^1\d{9}$/.test(d)) d = '20' + d;
@@ -5798,6 +5819,7 @@ function renderInbox(){
       <td style="white-space:nowrap">${inboxActions_(r, 'consult')}</td></tr>`).join('')
       : '<tr><td colspan="7" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
   }
+  renderChgInbox_();
   if (kb) {
     const rows = inboxFilter_(STATE.courseRegs || [], kf);
     kb.innerHTML = rows.length ? rows.map(r => `<tr>
@@ -5810,9 +5832,47 @@ function renderInbox(){
       : '<tr><td colspan="6" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
   }
 }
+function renderChgInbox_(){
+  const body = document.getElementById('chgBody'); if (!body) return;
+  const f = (document.getElementById('chgFilter') || {}).value || 'open';
+  const map = { open: 'بانتظار المراجعة', DONE: 'منفّذ', REJ: 'مرفوض' };
+  const rows = (STATE.changeReqs || []).filter(r => f === 'all' || String(r['الحالة'] || '').trim() === map[f]).slice().reverse();
+  body.innerHTML = rows.length ? rows.map(r => {
+    const st = String(r['الحالة'] || '').trim(), ref = escapeHtml(r['رقم الطلب']);
+    const pkgCh = String(r['الباقة الحالية']) !== String(r['الباقة المطلوبة']);
+    const schCh = String(r['المواعيد الحالية']) !== String(r['المواعيد المطلوبة']);
+    const det = (pkgCh ? `<div>📦 ${escapeHtml(r['الباقة الحالية'])} حصة (${fmt(r['السعر الحالي'])}) ← <b>${escapeHtml(r['الباقة المطلوبة'])} حصة (${fmt(r['السعر الجديد'])})</b></div>` : '') +
+                (schCh ? `<div>🕐 ${escapeHtml(r['المواعيد الحالية'])}<br>← <b>${escapeHtml(r['المواعيد المطلوبة'])}</b></div>` : '');
+    const acts = st === 'بانتظار المراجعة'
+      ? `<button class="btn btn-primary" style="padding:5px 11px;font-size:11.5px" onclick="chgAct('execute','${ref}')">✅ تنفيذ التعديل</button> <button class="btn btn-danger" onclick="chgAct('reject','${ref}')">❌ رفض الطلب</button>`
+      : (r['ملاحظات الإدارة'] ? `<span style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['ملاحظات الإدارة'])}</span>` : '');
+    return `<tr>
+      <td><b>${ref}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml(r['تاريخ الطلب'] || '')}</div></td>
+      <td class="name">${escapeHtml(r['اسم الطالب'])}<div style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['معرّف الطالب'] || '')}</div></td>
+      <td style="max-width:340px"><b>${escapeHtml(r['نوع التعديل'])}</b>${det}${r['ملاحظة الطالب'] ? `<div style="font-size:11.5px;color:var(--text3)">💬 ${escapeHtml(r['ملاحظة الطالب'])}</div>` : ''}</td>
+      <td class="num">${fmt(r['الرسوم'])}<div style="font-size:11.5px;color:var(--text3)">من ${escapeHtml(r['سريان من'] || '—')}</div></td>
+      <td>${inboxStatus_(st)}${r['تاريخ المعالجة'] ? `<div style="font-size:11px;color:var(--text3)">${escapeHtml(r['تاريخ المعالجة'])}</div>` : ''}</td>
+      <td style="white-space:nowrap">${acts}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
+}
+async function chgAct(op, ref){
+  const data = { ref: ref };
+  if (op === 'execute') {
+    if (!confirm('تنفيذ طلب التعديل ' + ref + '؟\nسيتغيّر موعد/باقة الطالب فورًا في بياناته، وتُضاف رسوم التعديل على فاتورة الشهر المقبل. سيصله بريد بالتأكيد.')) return;
+  } else {
+    const reason = prompt('سبب الرفض (يصل للطالب بالبريد — اختياري):');
+    if (reason === null) return;
+    data.reason = reason.trim();
+  }
+  try {
+    const r = await apiPost(op === 'execute' ? 'executeChange' : 'rejectChange', data);
+    showToast('✅ ' + (r.message || 'تم'));
+    await loadFromSheets();
+  } catch (err) { showToast('⚠️ ' + err.message); }
+}
 function inboxTab(k){
   document.querySelectorAll('#inboxTabs .sub-tab').forEach(t => t.classList.toggle('active', t.dataset.inbox === k));
-  ['reg','con','crs'].forEach(x => { const p = document.getElementById('inbox-' + x); if (p) p.style.display = x === k ? '' : 'none'; });
+  ['reg','con','crs','chg'].forEach(x => { const p = document.getElementById('inbox-' + x); if (p) p.style.display = x === k ? '' : 'none'; });
 }
 document.getElementById('inboxTabs').addEventListener('click', e => { const t = e.target.closest('[data-inbox]'); if (t) inboxTab(t.dataset.inbox); });
 

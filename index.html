@@ -807,7 +807,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         <div class="sub-tab active" data-inbox="reg">📝 تسجيل الطلاب <span class="nav-badge" id="ib-reg">0</span></div>
         <div class="sub-tab" data-inbox="con">🎙️ الاستشارات <span class="nav-badge" id="ib-con">0</span></div>
         <div class="sub-tab" data-inbox="crs">🎓 الكورسات <span class="nav-badge" id="ib-crs">0</span></div>
-        <div class="sub-tab" data-inbox="chg">🔁 تعديل موعد/باقة <span class="nav-badge" id="ib-chg">0</span></div>
+        <div class="sub-tab" data-inbox="chg">🔁 تعديل / إعادة قيد <span class="nav-badge" id="ib-chg">0</span></div>
       </div>
 
       <div class="inbox-pane" id="inbox-con" style="display:none">
@@ -849,7 +849,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       <div class="inbox-pane" id="inbox-chg" style="display:none">
         <div class="card">
           <div class="card-head">
-            <h3>🔁 طلبات تعديل الموعد / الباقة</h3>
+            <h3>🔁 طلبات التعديل وإعادة القيد</h3>
             <span class="sub">التنفيذ يغيّر بيانات الطالب فورًا، والرسوم تُضاف على فاتورة الشهر المقبل · لا تعديل مجاني</span>
             <span class="spacer"></span>
             <select id="chgFilter" class="btn" onchange="renderInbox()"><option value="open">بانتظار المراجعة</option><option value="DONE">منفّذة</option><option value="REJ">مرفوضة</option><option value="all">الكل</option></select>
@@ -1548,7 +1548,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzsSDoDXaueWYfKNEFl-vp_490ESBfIbA-j67Ou4gLX-mCeOxb8_WkcHlfmRYkjwSrn/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzkCFimBd0xsdMg849yVGgSbTjl_mI60x2cBE4QiO91-sNGD35QuLZp_hxmKE7yZZ-V/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
@@ -5841,10 +5841,13 @@ function renderChgInbox_(){
     const st = String(r['الحالة'] || '').trim(), ref = escapeHtml(r['رقم الطلب']);
     const pkgCh = String(r['الباقة الحالية']) !== String(r['الباقة المطلوبة']);
     const schCh = String(r['المواعيد الحالية']) !== String(r['المواعيد المطلوبة']);
-    const det = (pkgCh ? `<div>📦 ${escapeHtml(r['الباقة الحالية'])} حصة (${fmt(r['السعر الحالي'])}) ← <b>${escapeHtml(r['الباقة المطلوبة'])} حصة (${fmt(r['السعر الجديد'])})</b></div>` : '') +
-                (schCh ? `<div>🕐 ${escapeHtml(r['المواعيد الحالية'])}<br>← <b>${escapeHtml(r['المواعيد المطلوبة'])}</b></div>` : '');
+    const priceCh = String(r['السعر الحالي']) !== String(r['السعر الجديد']);
+    const re = String(r['نوع التعديل']) === 'إعادة قيد';
+    const det = (re ? `<div>📦 ${escapeHtml(r['الباقة المطلوبة'])} حصة · 🕐 <b>${escapeHtml(r['المواعيد المطلوبة'])}</b></div>` : '') + (!re && pkgCh ? `<div>📦 ${escapeHtml(r['الباقة الحالية'])} حصة (${fmt(r['السعر الحالي'])}) ← <b>${escapeHtml(r['الباقة المطلوبة'])} حصة (${fmt(r['السعر الجديد'])})</b></div>` : '') +
+                (!re && schCh ? `<div>🕐 ${escapeHtml(r['المواعيد الحالية'])}<br>← <b>${escapeHtml(r['المواعيد المطلوبة'])}</b></div>` : '') +
+                ((re || priceCh) ? `<div>💲 ${re ? 'السعر الجديد' : escapeHtml(fmt(r['السعر الحالي'])) + ' ←'} <b>${escapeHtml(fmt(r['السعر الجديد']))}</b></div>` : '');
     const acts = st === 'بانتظار المراجعة'
-      ? `<button class="btn btn-primary" style="padding:5px 11px;font-size:11.5px" onclick="chgAct('execute','${ref}')">✅ تنفيذ التعديل</button> <button class="btn btn-danger" onclick="chgAct('reject','${ref}')">❌ رفض الطلب</button>`
+      ? `<button class="btn btn-primary" style="padding:5px 11px;font-size:11.5px" onclick="chgAct('execute','${ref}',${re})">✅ ${re ? 'تنفيذ إعادة القيد' : 'تنفيذ التعديل'}</button> <button class="btn btn-danger" onclick="chgAct('reject','${ref}')">❌ رفض الطلب</button>`
       : (r['ملاحظات الإدارة'] ? `<span style="font-size:11.5px;color:var(--text3)">${escapeHtml(r['ملاحظات الإدارة'])}</span>` : '');
     return `<tr>
       <td><b>${ref}</b><div style="font-size:11px;color:var(--text3)">${escapeHtml(r['تاريخ الطلب'] || '')}</div></td>
@@ -5855,10 +5858,12 @@ function renderChgInbox_(){
       <td style="white-space:nowrap">${acts}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;padding:40px;font-weight:600">✅ لا توجد طلبات</td></tr>';
 }
-async function chgAct(op, ref){
+async function chgAct(op, ref, isReinst){
   const data = { ref: ref };
   if (op === 'execute') {
-    if (!confirm('تنفيذ طلب التعديل ' + ref + '؟\nسيتغيّر موعد/باقة الطالب فورًا في بياناته، وتُضاف رسوم التعديل على فاتورة الشهر المقبل. سيصله بريد بالتأكيد.')) return;
+    if (!confirm(isReinst
+      ? 'تنفيذ إعادة القيد ' + ref + '؟\nسيصبح الطالب «نشط» بالباقة والموعد المطلوبين، وتُصدر فاتورة العودة (مستحقات سابقة + شهرين مقدمًا + رسوم إعادة القيد). سيصله بريد بالتفاصيل.'
+      : 'تنفيذ طلب التعديل ' + ref + '؟\nسيتغيّر موعد/باقة الطالب (وسعره إن تغيّر) فورًا في بياناته، وتُضاف رسوم التعديل على فاتورة الشهر المقبل. سيصله بريد بالتأكيد.')) return;
   } else {
     const reason = prompt('سبب الرفض (يصل للطالب بالبريد — اختياري):');
     if (reason === null) return;
@@ -5975,14 +5980,14 @@ async function openReinstate(name){
   catch (err) { showToast('⚠️ ' + err.message); return; }
   const mn = k => { const [y, m] = String(k).split('-').map(Number); return (AR_MONTHS[m - 1] || k) + ' ' + y; };
   const row = (l, v, strong) => `<tr><td style="padding:6px 0;${strong ? 'font-weight:900' : ''}">${l}</td><td style="text-align:left;padding:6px 0;${strong ? 'font-weight:900;color:var(--brand)' : ''}">${v}</td></tr>`;
-  const body = `<p style="margin:0 0 10px;color:var(--text2)">${escapeHtml(q.name)}${q.stopDate ? ` — موقوف منذ ${fmtDateShort(q.stopDate)} (${q.stopDays} يوم)` : ''}</p>
+  const body = `<p style="margin:0 0 10px;color:var(--text2)">${escapeHtml(q.name)}${q.stopDate ? ` — موقوف منذ ${fmtDateShort(q.stopDate)}` : ''}</p>
     <table style="width:100%;border-collapse:collapse;font-size:13.5px">
       ${q.prevDebt > 0 ? row('📌 مديونية سابقة مقيّدة عليه' + ` <small style="color:var(--text3)">(${q.prevInvoices.map(i => i.no).join('، ')})</small>`, fmt(q.prevDebt) + ' ج.م') : row('📌 مديونية سابقة', 'لا يوجد')}
       ${row('🗓️ الشهر الأول — ' + mn(q.startMonth) + (q.opening ? ' (شامل نسبة افتتاحية ' + fmt(q.opening) + ')' : ''), fmt(q.price + q.opening) + ' ج.م')}
       ${row('🗓️ الشهر الثاني — ' + mn(q.startMonth2), fmt(q.price) + ' ج.م')}
       ${q.postponeFees > 0 ? row('⏳ رسوم تأجيل غير مفوترة (' + q.postponeCount + ')', fmt(q.postponeFees) + ' ج.م') : ''}
-      <tr><td style="padding:6px 0">🎙️ رسوم المقابلة${q.waived ? ' <small style="color:var(--brand)">(معفاة — عودة سريعة)</small>' : ''}</td>
-        <td style="text-align:left"><input id="rnFee" type="number" min="0" value="${q.interview}" style="width:90px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text)"> ج.م</td></tr>
+      <tr><td style="padding:6px 0">🔁 رسوم إعادة القيد <small style="color:var(--text3)">(شاملة المقابلة)</small></td>
+        <td style="text-align:left"><input id="rnFee" type="number" min="0" value="${q.reinstFee}" style="width:90px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text)"> ج.م</td></tr>
       <tr><td colspan="2"><hr style="border:0;border-top:1px dashed var(--border)"></td></tr>
       ${row('💵 الإجمالي المطلوب عند العودة', '<span id="rnTotal">' + fmt(q.grandTotal) + '</span> ج.م', true)}
     </table>
@@ -5990,11 +5995,11 @@ async function openReinstate(name){
     <p style="margin:10px 0 0;font-size:12px;color:var(--text3)">سيتحول الطالب إلى «نشط» ويبدأ اشتراكه الجديد من ${mn(q.startMonth)}، وتبقى مديونيته القديمة في فواتيره.</p>`;
   const m = miniModal('🔁 إعادة تفعيل طالب', body, '✅ تأكيد العودة', async (mm) => {
     const fee = Number(mm.querySelector('#rnFee').value) || 0;
-    const r = await apiPost('reinstateStudent', { name: q.name, interviewFee: fee, notify: mm.querySelector('#rnMail').checked });
+    const r = await apiPost('reinstateStudent', { name: q.name, reinstateFee: fee, notify: mm.querySelector('#rnMail').checked });
     showToast('✅ ' + r.message); await loadFromSheets();
   });
   m.querySelector('#rnFee').addEventListener('input', e => {
-    m.querySelector('#rnTotal').textContent = fmt(q.grandTotal - q.interview + (Number(e.target.value) || 0));
+    m.querySelector('#rnTotal').textContent = fmt(q.grandTotal - q.reinstFee + (Number(e.target.value) || 0));
   });
 }
 

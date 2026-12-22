@@ -1574,7 +1574,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
 /* ══════════════════════════════════════════════════════════════════ */
 /* SCRIPT 1 — الإعدادات + STATE + Helpers + calcDue + Hydrate + API */
 /* ══════════════════════════════════════════════════════════════════ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxR-kML1vLuwtl9ur5KpdrZivJske6qtaesfnYB-krEgNWDFzffpF7PogGhso-Dbbek/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxv2-CbH25pLBVtxph7P74zef4dSTKTKbDAEbd90jSS4qCg475xixfEdJLCsr-O92US/exec';
 const API_TOKEN = 'SABAQ_a8f3k9m2x7p5q1w4e6r8t0y2u4i6o8a0_2024';
 
 const ACADEMY = 'أكاديمية السَّبَّاق لتعليم القرآن الكريم';
@@ -1656,6 +1656,7 @@ function getArabicDayName(iso){
   return AR_DAYS[d.getDay()];
 }
 /* ══════════════ v13.5.0 — تقرير الحلقة المرن ══════════════ */
+const DEFAULT_ABSENCE = ['مريض','سفر','مرافقة مريض','ظرف عائلي طارئ','حالة وفاة','مناسبة عائلية'];
 const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const SD_TYPES = ['حفظ','مراجعة','قراءة','تدبر','تجويد'];
 const SD_RATINGS = ['ممتاز','جيد جداً','جيد','مقبول','يحتاج مراجعة'];
@@ -2058,6 +2059,7 @@ function hydrate(raw){
   STATE.payments = (raw.payments ||[]).filter(r => val(r,'البيان'));
   STATE.pkgChanges = (raw.pkgChanges ||[]).filter(r => val(r,'اسم الطالب'));
   STATE.quranSurahs = Array.isArray(raw.quranSurahs) && raw.quranSurahs.length ? raw.quranSurahs : DEFAULT_SURAHS;
+  STATE.absenceReasons = Array.isArray(raw.absenceReasons) && raw.absenceReasons.length ? raw.absenceReasons : DEFAULT_ABSENCE;   // v13.6.0
   STATE.emailLog = (raw.emailLog || []).filter(r => val(r,'المستلم') || val(r,'نوع الرسالة'));
   
   // 🆕 v11.7 — رسائل المعلم الشهرية (مسودة / معتمد)
@@ -2527,6 +2529,26 @@ function setScheduleDropdownValue(container, value){
   container._timeInp.value = time;
   if(container._update) container._update();
 }
+function payNow(name){
+  const sm = STATE.summary.find(x => x.name === name);
+  if(!sm){ showToast('⚠️ الطالب غير موجود'); return; }
+  const inv = Math.round(sm.remaining || 0);
+  const pp  = Math.round(sm.newPostponeFees || 0);
+  const total = inv + pp;
+  openVoucherModal('in', 'credit');
+  setTimeout(() => {
+    const f = document.getElementById('voucherForm');
+    const q = n => f.querySelector('[data-name="'+n+'"]');
+    const stu = q('اسم الطالب'); if(!stu) return;
+    stu.value = name; stu.dispatchEvent(new Event('change'));
+    const amt = q('المبلغ'); if(amt && total > 0) amt.value = total;
+    const rs = q('سبب الرصيد'); if(rs) rs.value = 'سداد مستحقات';
+    const parts = [];
+    if(inv > 0) parts.push('فواتير مفتوحة ' + inv + ' ج');
+    if(pp  > 0) parts.push('رسوم تأجيل ' + pp + ' ج' + ((sm.deferredPostpones||[]).length ? ' (' + sm.deferredPostpones.length + ' حصة)' : ''));
+    const nt = q('ملاحظات'); if(nt) nt.value = parts.length ? parts.join(' + ') : 'سداد مقدّم';
+  }, 250);
+}
 function openStudentReportFor(studentName){
   openForm('studentReport');
   setTimeout(() => {
@@ -2608,7 +2630,9 @@ studentReport: { title:'تقرير حلقة الطالب', sub:'يُرسل تل�
     { n:'الحالة', l:'🎯 حالة الحضور', t:'select',
   opts:['حاضر','غائب','غياب بدون إذن','مؤجل','أجازة'], 
   def:'حاضر', req:true },
-    { n:'سبب الغياب', l:'📋 سبب الغياب', t:'select', opts:['مريض','سفر','مرافقة مريض','ظرف عائلي طارئ','حالة وفاة','مناسبة عائلية'], def:'', placeholder:'— اختر سبب الغياب —', full:true, style:'display:none' },
+    { n:'سبب الغياب', l:'📋 سبب الغياب', t:'select', get opts(){ return [...(STATE.absenceReasons && STATE.absenceReasons.length ? STATE.absenceReasons : DEFAULT_ABSENCE), 'أخرى']; }, def:'', placeholder:'— اختر سبب الغياب —', full:true, style:'display:none' },
+    { n:'سبب آخر', l:'✍️ اكتب السبب', t:'text', placeholder:'مثال: ظروف مواصلات', full:true, style:'display:none' },
+    { n:'سبب داخلي', l:'🔒 سبب الغياب (داخلي — اختياري)', t:'text', placeholder:'مثال: خرج مع أصحابه', hint:'يظهر لك أنت فقط — لا يُرسل لولي الأمر', full:true, style:'display:none' },
     { n:'من تاريخ', l:'📅 من تاريخ', t:'date', style:'display:none', full:true },
     { n:'إلى تاريخ', l:'📅 إلى تاريخ', t:'date', style:'display:none', full:true },
     { n:'سبب الأجازة', l:'📋 سبب الأجازة', t:'select', opts:['عيد الفطر','عيد الأضحى','العشر الأواخر من رمضان','إجازة صيفية','إجازة مرضية','إجازة امتحانات','أخرى'], def:'', placeholder:'— اختر سبب الأجازة —', full:true, style:'display:none' },
@@ -3203,6 +3227,11 @@ stuSel3.addEventListener('change', () => {
   const absenceField = formEl.querySelector('[data-field="سبب الغياب"]');
   // سبب الغياب يظهر فقط لو "غائب" بعذر
   if (absenceField) absenceField.style.display = isAbsent ? '' : 'none';
+  const absOtherField = formEl.querySelector('[data-field="سبب آخر"]');
+  const absInternalField = formEl.querySelector('[data-field="سبب داخلي"]');
+  const absSel = formEl.querySelector('[data-name="سبب الغياب"]');
+  if (absOtherField) absOtherField.style.display = (isAbsent && absSel && absSel.value === 'أخرى') ? '' : 'none';
+  if (absInternalField) absInternalField.style.display = isUnjustified ? '' : 'none';
 
   const vacStartField = formEl.querySelector('[data-field="من تاريخ"]');
   const vacEndField = formEl.querySelector('[data-field="إلى تاريخ"]');
@@ -3221,6 +3250,7 @@ stuSel3.addEventListener('change', () => {
   if (postponeFeeField) postponeFeeField.style.display = (isAbsent || isUnjustified || isVacation) ? 'none' : '';
   renderCarryBox();
 };
+{ const _as = formEl.querySelector('[data-name="سبب الغياب"]'); if (_as) _as.addEventListener('change', () => applyStatusVisibility()); }
 
       statusSel.addEventListener('change', applyStatusVisibility);
       applyStatusVisibility();
@@ -3309,8 +3339,14 @@ async function submitForm(){
 
     const status = data['الحالة'];
 
+const _otherReason = String(data['سبب آخر'] || '').trim(), _internalReason = String(data['سبب داخلي'] || '').trim();
+delete data['سبب آخر']; delete data['سبب داخلي'];
 if (status === 'غائب') {
   if (!data['سبب الغياب']) { showToast('⚠️ اختر سبب الغياب أولاً'); return; }
+  if (data['سبب الغياب'] === 'أخرى') {
+    if (_otherReason.length < 2) { showToast('⚠️ اكتب سبب الغياب'); return; }
+    data['سبب الغياب'] = _otherReason;
+  }
   delete data['تاريخ التأجيل'];
   delete data['نوع الحلقة'];
   delete data['من تاريخ'];
@@ -3342,7 +3378,7 @@ if (status === 'غائب') {
   delete data['نوع الحلقة'];
 } else {
   delete data['تاريخ التأجيل'];
-  delete data['سبب الغياب'];
+  if (status === 'غياب بدون إذن' && _internalReason) data['سبب الغياب'] = _internalReason; else delete data['سبب الغياب'];   // v13.6.0: سبب داخلي اختياري
   delete data['من تاريخ'];
   delete data['إلى تاريخ'];
   delete data['سبب الأجازة'];  // ← أضف ده
@@ -4481,7 +4517,9 @@ function renderStudents(filter=''){
     const sm = STATE.summary.find(x => x.name === s.name);
   if (!sm) return '';
   const credit = Math.max(0, (sm.paid + (sm.disc || 0)) - sm.due);
-  return credit > 0 ? ` <span class="badge gold" style="font-size:10px;padding:2px 6px">💰 ${fmt(credit)}</span>` : '';
+  const owe = (sm.remaining || 0) + (sm.newPostponeFees || 0);
+  return (credit > 0 ? ` <span class="badge gold" style="font-size:10px;padding:2px 6px">💰 ${fmt(credit)}</span>` : '')
+       + (owe > 0.001 ? ` <span class="badge" style="background:rgba(255,92,92,.14);color:var(--red);font-size:10px;padding:2px 6px" title="فواتير مفتوحة + تأجيلات مرحّلة">⏳ عليه ${fmt(owe)}</span>` : '');
 })()}</td>
       <td>${escapeHtml(s.phone || '—')}</td>
       <td>${escapeHtml(s.phone2 || '—')}</td>
@@ -4493,6 +4531,7 @@ function renderStudents(filter=''){
       <td>${fmtDateShort(s.reg)}</td>
       <td>${statusBadge(s.status)}</td>
       <td style="white-space:nowrap">
+        <button class="btn btn-primary" data-act="payNow" data-name="${escapeHtml(s.name)}" title="سدّد الآن — يفتح إيصال بالمبلغ والملاحظة جاهزين" style="padding:5px 10px;font-size:12px">💳 سدّد الآن</button>
         <button class="btn btn-profile" data-act="openProfile" data-name="${escapeHtml(s.name)}" title="ملف">👤</button>
         <button class="btn btn-reminder" data-act="sendReminder" data-name="${escapeHtml(s.name)}" title="تذكير" style="padding:5px 10px;font-size:12px">🔔</button>
         <button class="btn btn-add" data-act="openReportFor" data-name="${escapeHtml(s.name)}" title="تقرير" style="padding:5px 10px;font-size:12px">📋</button>
@@ -5727,6 +5766,7 @@ case 'studentStatement': {
 case 'openProfile':        openProfileDrawer(name); break;
 case 'sendReminder':       sendReminder(name, t); break;
 case 'openReportFor':      openStudentReportFor(name); break;
+case 'payNow':             payNow(name); break;
 case 'changePackage':      changeStudentPackage(name); break;
 case 'editStudent':        editStudentPrice(name); break;
 case 'reinstate':          openReinstate(name); break;
@@ -6832,7 +6872,7 @@ function buildVoucherIncomeForm() {
     { n:'طريقة الدفع', l:'طريقة الدفع', t:'select', opts:['نقدي','تحويل بنكي','محفظة إلكترونية','شيك'], def:'نقدي' },
     { n:'اسم الطالب', l:'👨‍🎓 الطالب', t:'select-student', req:true, full:true },
     { n:'المبلغ', l:'💰 مبلغ الرصيد', t:'number', req:true, full:true },
-    { n:'سبب الرصيد', l:'📝 سبب الرصيد', t:'select', opts:['دفعة زيادة','تعويض','هدية','تصحيح محاسبي','أخرى'], def:'دفعة زيادة', full:true },
+    { n:'سبب الرصيد', l:'📝 سبب الرصيد', t:'select', opts:['سداد مستحقات','دفعة زيادة','تعويض','هدية','تصحيح محاسبي','أخرى'], def:'دفعة زيادة', full:true },
     { n:'ملاحظات', l:'ملاحظات إضافية', t:'textarea', full:true }
   ].map(buildField).join('');
 }

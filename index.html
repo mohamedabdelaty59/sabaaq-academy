@@ -1139,6 +1139,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
   <div class="sub-tabs">
     <div class="sub-tab active" data-sub="invlist">🧾 سجل الفواتير</div>
     <div class="sub-tab" data-sub="summary">💰 أرصدة الطلاب</div>
+    <div class="sub-tab" data-sub="collmonth">📅 التحصيل الشهري</div>
   </div>
 
   <div class="sub-section active" id="sub-invlist">
@@ -1184,6 +1185,24 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
             <tbody id="invoicesBody"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-section" id="sub-collmonth">
+    <div class="date-filter" style="gap:8px;margin-bottom:12px"><label>📅 الشهر:</label><select id="collMonthSel" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px"></select></div>
+    <div class="kpi-grid" id="collKpiGrid"></div>
+    <div class="card">
+      <div class="card-head">
+        <h3>📅 التحصيل الشهري</h3>
+        <span class="sub">المستهدف = إجمالي فواتير الشهر · المحصّل = ما استُلم فعليًا في الشهر (من الإيصالات)</span>
+      </div>
+      <div class="card-body" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>الشهر</th><th>عدد الفواتير</th><th>المستهدف (إجمالي الفواتير)</th><th>منها اشتراكات</th><th>منها رسوم تأجيل/أخرى</th><th>المحصّل فعليًا في الشهر</th><th>عدد من سدّد</th><th>خصومات</th><th>المتبقي على فواتير الشهر</th><th>نسبة التحصيل</th></tr></thead>
+          <tbody id="collMonthBody"></tbody>
+        </table>
+        <div style="margin-top:10px;font-size:12px;color:var(--text3)">💡 «المحصّل في الشهر» قد يزيد عن المستهدف أو يقل عنه، لأنه يشمل مقدّمات وأرصدة وسداد متأخرات من أشهر سابقة. «المتبقي» يخص فواتير الشهر نفسه فقط.</div>
       </div>
     </div>
   </div>
@@ -5383,6 +5402,7 @@ const SEC_GROUPS = {
 
   invoices:      { parent:'invoices',  sub:'invlist' },
   invlist:       { parent:'invoices',  sub:'invlist' },
+  collmonth:     { parent:'invoices',  sub:'collmonth' },
   summary:       { parent:'invoices',  sub:'summary' },
 
   finance:       { parent:'finance',   sub:'overview' },
@@ -5429,6 +5449,7 @@ const SUB_RENDERERS = {
   reminder:      () => renderReminder(),
   follow:        () => renderFollow(document.getElementById('globalSearch')?.value || ''),
   invlist:       () => renderInvoices(),
+  collmonth:     () => renderCollMonth(),
   summary:       () => renderSummary(document.getElementById('globalSearch')?.value || ''),
   monthly:       () => { fillReportMonths(); renderReport(); },
   settings:      () => renderReminder(),   // أزرار التذكير التلقائي موجودة في الإعدادات
@@ -6339,6 +6360,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('resize', () => { Object.values(charts).forEach(c => c && c.resize()); });
   // 🆕 v11.0 — عرض الفواتير
+function renderCollCards(){
+  const sel = document.getElementById('collMonthSel'); if(!sel) return;
+  const keys = new Set([currentMonthISO()]);
+  STATE.invoices.forEach(i => i.monthKey && keys.add(i.monthKey));
+  STATE.receipts.forEach(r => r.date && keys.add(r.date.slice(0,7)));
+  const list = [...keys].sort().reverse();
+  const lbl = k => { const [y, mo] = k.split('-').map(Number); return AR_MONTHS[mo-1] + ' ' + y; };
+  const cur = sel.value && list.includes(sel.value) ? sel.value : currentMonthISO();
+  sel.innerHTML = list.map(k => `<option value="${k}">${lbl(k)}</option>`).join('');
+  sel.value = cur;
+  sel.onchange = renderCollCards;
+  const mk = sel.value, end = mk + '-31';
+  const active = STATE.students.filter(s => String(s.status||'').trim() !== 'موقوف' && (!(s.subStart||s.reg) || (s.subStart||s.reg).slice(0,10) <= end));
+  let total = 0, full = 0, part = 0, none = 0, rem = 0;
+  active.forEach(s => {
+    const inv = STATE.invoices.filter(i => i.student === s.name && i.monthKey === mk && i.status !== 'ملغاة');
+    total += s.price || 0;
+    let st;
+    if(inv.length){
+      const left = inv.reduce((a,i)=>a+i.remaining,0), paid = inv.reduce((a,i)=>a+i.paid,0);
+      st = left <= 0.001 ? 'full' : paid > 0 ? 'part' : 'none';
+      rem += left;
+    } else {
+      const sm = STATE.summary.find(x => x.name === s.name);
+      const cr = sm ? sm.credit : 0;
+      st = cr >= (s.price||0) && (s.price||0) > 0 ? 'full' : cr > 0 ? 'part' : 'none';
+      rem += Math.max(0, (s.price||0) - cr);
+    }
+    if(st==='full') full++; else if(st==='part') part++; else none++;
+  });
+  const col = STATE.receipts.filter(r => (r.date||'').slice(0,7) === mk).reduce((a,r)=>a+r.paid,0);
+  const kpis = [
+    { ic:'👨‍🎓', lbl:'الطلاب المشتركون', val: fmt(active.length), c:'var(--blue)', bg:'rgba(77,157,255,.12)', tr:'طالب' },
+    { ic:'🎯', lbl:'إجمالي الاشتراكات', val: money(total), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'مستهدف الشهر' },
+    { ic:'✅', lbl:'سدّد بالكامل', val: fmt(full), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'من ' + active.length },
+    { ic:'🟡', lbl:'سدّد جزئيًا', val: fmt(part), c:'var(--gold)', bg:'rgba(245,181,68,.12)', tr:'طالب' },
+    { ic:'⏳', lbl:'لم يسدّد', val: fmt(none), c:'var(--red)', bg:'rgba(255,107,107,.12)', tr:'طالب' },
+    { ic:'💵', lbl:'المحصّل في الشهر', val: money(col), c:'var(--brand)', bg:'rgba(45,212,167,.12)', tr:'من الإيصالات' },
+    { ic:'📉', lbl:'المتبقي من الاشتراكات', val: money(rem), c:'var(--red)', bg:'rgba(255,107,107,.12)', tr:'مستحق' }
+  ];
+  document.getElementById('collKpiGrid').innerHTML = kpis.map(k => `<div class="kpi" style="--accent:${k.c};--accent-bg:${k.bg}"><div class="kpi-head"><div class="kpi-ic">${k.ic}</div><div class="kpi-trend">${k.tr}</div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div><div class="kpi-lbl">${k.lbl}</div></div>`).join('');
+}
+function renderCollMonth(){
+  renderCollCards();
+  const body = document.getElementById('collMonthBody'); if(!body) return;
+  const M = {};
+  const get = k => (M[k] = M[k] || { inv:0, total:0, sub:0, rest:0, rem:0, col:0, disc:0, payers:new Set() });
+  STATE.invoices.filter(i => i.status !== 'ملغاة' && i.monthKey).forEach(i => {
+    const m = get(i.monthKey); m.inv++; m.total += i.total; m.sub += i.sub; m.rest += (i.total - i.sub); m.rem += i.remaining;
+  });
+  STATE.receipts.forEach(r => {
+    const k = (r.date || '').slice(0, 7); if(!k) return;
+    const m = get(k); m.col += r.paid; m.disc += r.disc;
+    if(r.paid > 0) m.payers.add(r.student);
+  });
+  const keys = Object.keys(M).sort().reverse();
+  if(!keys.length){ body.innerHTML = emptyRow(10); return; }
+  const lbl = k => { const [y, mo] = k.split('-').map(Number); return AR_MONTHS[mo-1] + ' ' + y; };
+  const T = { inv:0, total:0, sub:0, rest:0, col:0, disc:0, rem:0 };
+  const rows = keys.map(k => {
+    const m = M[k];
+    Object.keys(T).forEach(x => T[x] += m[x]);
+    const rate = m.total > 0 ? Math.min(((m.total - m.rem) / m.total) * 100, 100) : 0;
+    return `<tr><td class="name">${lbl(k)}</td><td class="num">${m.inv}</td><td class="num">${fmt(m.total)}</td><td class="num">${fmt(m.sub)}</td><td class="num">${fmt(m.rest)}</td><td class="num green">${fmt(m.col)}</td><td class="num">${m.payers.size}</td><td class="num gold">${m.disc ? fmt(m.disc) : '—'}</td><td class="num ${m.rem > 0.001 ? 'red' : 'green'}">${fmt(m.rem)}</td><td class="num">${m.total > 0 ? rate.toFixed(0) + '%' : '—'}</td></tr>`;
+  }).join('');
+  body.innerHTML = rows + `<tr style="font-weight:900;background:rgba(45,212,167,.06)"><td>الإجمالي</td><td class="num">${T.inv}</td><td class="num">${fmt(T.total)}</td><td class="num">${fmt(T.sub)}</td><td class="num">${fmt(T.rest)}</td><td class="num green">${fmt(T.col)}</td><td>—</td><td class="num gold">${fmt(T.disc)}</td><td class="num">${fmt(T.rem)}</td><td class="num">${T.total > 0 ? Math.min(((T.total - T.rem) / T.total) * 100, 100).toFixed(0) + '%' : '—'}</td></tr>`;
+}
 function renderInvoicesKPI(){
   const invs = STATE.invoices.filter(i => i.status !== 'ملغاة');
   const total = invs.reduce((a, i) => a + i.total, 0);

@@ -75,6 +75,12 @@ body{font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(-
 .sub-tab{flex:0 0 auto;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;transition:.18s;white-space:nowrap;border:1px solid transparent;user-select:none}
 .sub-tab:hover{background:var(--card2);color:var(--text)}
 .sub-tab.active{background:linear-gradient(135deg,rgba(45,212,167,.18),rgba(45,212,167,.05));color:var(--brand);border-color:rgba(45,212,167,.3)}
+.pane{display:none}
+.pane.active{display:block;animation:fade .3s ease}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pill{padding:7px 14px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;color:var(--text2);background:var(--card);border:1px solid var(--border-s);cursor:pointer;transition:.18s}
+.pill:hover{color:var(--text);background:var(--card2)}
+.pill.active{background:rgba(45,212,167,.15);color:var(--brand);border-color:rgba(45,212,167,.35)}
 .sub-section{display:none}
 .sub-section.active{display:block;animation:fade .3s ease}
 
@@ -695,12 +701,9 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     <div class="nav-item" data-sec="pending"><span class="ic">📥</span> صندوق الطلبات <span class="nav-badge" id="nb-pending" style="display:none">0</span></div>
     <div class="nav-item" data-sec="sessions"><span class="ic">📋</span> الحلقات والتقارير</div>
 
-    <div class="nav-label">المالية</div>
-    <div class="nav-item" data-sec="collect"><span class="ic">💰</span> التحصيل</div>
-    <div class="nav-item" data-sec="reminders"><span class="ic">🔔</span> التذكيرات والمتابعة <span class="nav-badge" id="nb-reminder">—</span></div>
+    <div class="nav-label">الحسابات والمواعيد</div>
+    <div class="nav-item" data-sec="accounts"><span class="ic">💼</span> الحسابات <span class="nav-badge" id="nb-invoices">0</span><span id="nb-reminder" style="display:none">—</span></div>
     <div class="nav-item" data-sec="slots"><span class="ic">🕐</span> إدارة المواعيد</div>
-    <div class="nav-item" data-sec="invoices"><span class="ic">🧾</span> الفواتير <span class="nav-badge" id="nb-invoices">0</span></div>
-    <div class="nav-item" data-sec="finance"><span class="ic">💎</span> المالية</div>
 
     <div class="nav-label">الإعداد</div>
     <div class="nav-item" data-sec="setup"><span class="ic">⚙️</span> الإعدادات</div>
@@ -1006,45 +1009,40 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </section>
 
 <!-- ═══════ التحصيل (سندات فقط) ═══════ -->
-<section class="section" id="sec-collect">
-  <div class="sub-section active" id="sub-cash">
-    <div class="kpi-grid" id="cashKpiGrid"></div>
-    <div class="card">
-      <div class="card-head">
-        <h3>💰 شاشة استلام نقدي</h3>
-        <span class="spacer"></span>
-        <span class="badge ok" id="cashCountBadge">0 عملية</span>
-        <button class="btn" data-act="exportTable" data-table="receipts">📥 تصدير CSV</button>
-        <button class="btn btn-primary" data-voucher="in:subscription" style="font-weight:800">🧾 سند استلام</button>
-        <button class="btn btn-print" data-voucher="out:expense" style="font-weight:800;padding:9px 14px;font-size:13px">💸 سند صرف</button>
-      </div>
-      <div class="card-body" id="cashFilterBar"></div>
-      <div class="card-body p0">
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th><th>التاريخ</th><th>اسم الطالب</th><th>الباقة</th>
-                <th>المستحق</th><th>المدفوع</th><th>الخصم</th><th>المتبقي</th>
-                <th>طريقة الدفع</th><th>الفترة</th><th>البريد</th><th>إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="cashBody"></tbody>
-          </table>
+<section class="section" id="sec-accounts">
+  <div class="sub-tabs">
+    <div class="sub-tab active" data-sub="acc-collect">💳 التحصيل</div>
+    <div class="sub-tab" data-sub="acc-log">🧾 السجل</div>
+    <div class="sub-tab" data-sub="acc-exp">💸 المصروفات والحسابات</div>
+  </div>
+
+  <!-- ═══ 💳 التحصيل: الشاشة اليومية ═══ -->
+  <div class="sub-section active" id="sub-acc-collect">
+    <div class="date-filter" style="gap:8px;margin-bottom:12px"><label>📅 الشهر:</label><select id="collMonthSel" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px"></select></div>
+    <div class="kpi-grid" id="collKpiGrid"></div>
+    <div class="pills">
+      <button class="pill active" data-pane="due">⏳ المستحقون</button>
+      <button class="pill" data-pane="reminder">🔔 التذكير الشهري</button>
+      <button class="pill" data-pane="collmonth">📅 ملخص الأشهر</button>
+    </div>
+    <div class="pane active" id="sub-due">
+      <div class="card">
+        <div class="card-head">
+          <h3>⏳ المستحقات على الطلاب</h3>
+          <span class="sub" id="dueSub">—</span>
+          <span class="spacer"></span>
+          <select id="dueFilter" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px"><option value="">الكل</option><option value="متأخر">المتأخرون</option><option value="مستحق">المستحقون</option></select>
+          <button class="btn btn-add" onclick="openVoucherModal('in')">🧾 إيصال جديد</button>
         </div>
+        <div class="card-body p0"><div class="tbl-wrap"><table>
+          <thead><tr><th>الطالب</th><th>الحالة</th><th>فواتير مفتوحة</th><th>رسوم تأجيل مرحّلة</th><th>الإجمالي عليه</th><th>أقدم فاتورة</th><th>إجراءات</th></tr></thead>
+          <tbody id="dueBody"></tbody>
+        </table></div></div>
       </div>
     </div>
-  </div>
-</section>
+    
 
-<!-- ═══════ 🆕 التذكيرات والمتابعة ═══════ -->
-<section class="section" id="sec-reminders">
-  <div class="sub-tabs">
-    <div class="sub-tab active" data-sub="reminder">🔔 التذكير الشهري</div>
-    <div class="sub-tab" data-sub="follow">⏰ متابعة الاستحقاقات</div>
-  </div>
-
-  <div class="sub-section active" id="sub-reminder">
+  <div class="pane active" id="sub-reminder">
     <div class="reminder-hero">
       <div class="rh-ic">🔔</div>
       <div class="rh-body">
@@ -1080,7 +1078,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </div>
   </div>
 
-  <div class="sub-section" id="sub-follow">
+  <div class="pane" id="sub-follow" style="display:none!important">
     <div class="card">
       <div class="card-head">
         <h3>⏰ متابعة الاستحقاقات والتنبيهات</h3>
@@ -1105,22 +1103,36 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </div>
   </div>
-</section>
 
-<!-- ═══════ الفواتير + أرصدة الطلاب ═══════ -->
-<section class="section" id="sec-slots">
-  <div class="card">
-    <div class="card-head">
-      <h3>🕐 جدول المواعيد الأسبوعي</h3>
-      <span class="sub">اضغط على أي موعد للتعديل · 🟢 مفتوح · ⚫ مقفول · 🎙️ استشارة · الأسماء = الطلاب الشاغلون للساعة</span>
-      <span class="spacer"></span>
-      <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
-      <button class="btn btn-add" onclick="slotEdit(null)">➕ موعد جديد</button>
+    <div class="pane" id="sub-collmonth">
+    
+    
+    <div class="card">
+      <div class="card-head">
+        <h3>📅 التحصيل الشهري</h3>
+        <span class="sub">المستهدف = إجمالي فواتير الشهر · المحصّل = ما استُلم فعليًا في الشهر (من الإيصالات)</span>
+      </div>
+      <div class="card-body" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>الشهر</th><th>عدد الفواتير</th><th>المستهدف (إجمالي الفواتير)</th><th>منها اشتراكات</th><th>منها رسوم تأجيل/أخرى</th><th>المحصّل فعليًا في الشهر</th><th>عدد من سدّد</th><th>خصومات</th><th>المتبقي على فواتير الشهر</th><th>نسبة التحصيل</th></tr></thead>
+          <tbody id="collMonthBody"></tbody>
+        </table>
+        <div style="margin-top:10px;font-size:12px;color:var(--text3)">💡 «المحصّل في الشهر» قد يزيد عن المستهدف أو يقل عنه، لأنه يشمل مقدّمات وأرصدة وسداد متأخرات من أشهر سابقة. «المتبقي» يخص فواتير الشهر نفسه فقط.</div>
+      </div>
     </div>
-    <div class="card-body p0"><div class="tbl-wrap" id="slotsWrap"></div></div>
   </div>
-</section>
-<section class="section" id="sec-invoices">
+
+  
+  </div>
+
+  <!-- ═══ 🧾 السجل ═══ -->
+  <div class="sub-section" id="sub-acc-log">
+    <div class="pills">
+      <button class="pill active" data-pane="invlist">🧾 الفواتير</button>
+      <button class="pill" data-pane="cash">💵 الإيصالات والسندات</button>
+      <button class="pill" data-pane="summary">💰 أرصدة الطلاب</button>
+    </div>
+    <div id="invHeroWrap">
   <div class="reminder-hero" style="border-color:rgba(77,157,255,.4);background:linear-gradient(135deg,rgba(77,157,255,.16),rgba(77,157,255,.04))">
     <div class="rh-ic" style="background:linear-gradient(135deg,var(--blue),#2d7be0)">🧾</div>
     <div class="rh-body">
@@ -1136,13 +1148,10 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </div>
   </div>
 
-  <div class="sub-tabs">
-    <div class="sub-tab active" data-sub="invlist">🧾 سجل الفواتير</div>
-    <div class="sub-tab" data-sub="summary">💰 أرصدة الطلاب</div>
-    <div class="sub-tab" data-sub="collmonth">📅 التحصيل الشهري</div>
-  </div>
+  
 
-  <div class="sub-section active" id="sub-invlist">
+  </div>
+    <div class="pane active" id="sub-invlist">
     <div class="kpi-grid" id="invoicesKpiGrid"></div>
 
     <div class="card">
@@ -1189,25 +1198,38 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
     </div>
   </div>
 
-  <div class="sub-section" id="sub-collmonth">
-    <div class="date-filter" style="gap:8px;margin-bottom:12px"><label>📅 الشهر:</label><select id="collMonthSel" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:inherit;font-size:12.5px"></select></div>
-    <div class="kpi-grid" id="collKpiGrid"></div>
+  
+    
+  <div class="pane" id="sub-cash">
+    <div class="kpi-grid" id="cashKpiGrid"></div>
     <div class="card">
       <div class="card-head">
-        <h3>📅 التحصيل الشهري</h3>
-        <span class="sub">المستهدف = إجمالي فواتير الشهر · المحصّل = ما استُلم فعليًا في الشهر (من الإيصالات)</span>
+        <h3>💰 شاشة استلام نقدي</h3>
+        <span class="spacer"></span>
+        <span class="badge ok" id="cashCountBadge">0 عملية</span>
+        <button class="btn" data-act="exportTable" data-table="receipts">📥 تصدير CSV</button>
+        <button class="btn btn-primary" data-voucher="in:subscription" style="font-weight:800">🧾 سند استلام</button>
+        <button class="btn btn-print" data-voucher="out:expense" style="font-weight:800;padding:9px 14px;font-size:13px">💸 سند صرف</button>
       </div>
-      <div class="card-body" style="overflow-x:auto">
-        <table>
-          <thead><tr><th>الشهر</th><th>عدد الفواتير</th><th>المستهدف (إجمالي الفواتير)</th><th>منها اشتراكات</th><th>منها رسوم تأجيل/أخرى</th><th>المحصّل فعليًا في الشهر</th><th>عدد من سدّد</th><th>خصومات</th><th>المتبقي على فواتير الشهر</th><th>نسبة التحصيل</th></tr></thead>
-          <tbody id="collMonthBody"></tbody>
-        </table>
-        <div style="margin-top:10px;font-size:12px;color:var(--text3)">💡 «المحصّل في الشهر» قد يزيد عن المستهدف أو يقل عنه، لأنه يشمل مقدّمات وأرصدة وسداد متأخرات من أشهر سابقة. «المتبقي» يخص فواتير الشهر نفسه فقط.</div>
+      <div class="card-body" id="cashFilterBar"></div>
+      <div class="card-body p0">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>التاريخ</th><th>اسم الطالب</th><th>الباقة</th>
+                <th>المستحق</th><th>المدفوع</th><th>الخصم</th><th>المتبقي</th>
+                <th>طريقة الدفع</th><th>الفترة</th><th>البريد</th><th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="cashBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="sub-section" id="sub-summary">
+    <div class="pane" id="sub-summary">
     <div class="card">
       <div class="card-head">
         <h3>💰 أرصدة الطلاب والمتأخرات</h3>
@@ -1232,26 +1254,29 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
       </div>
     </div>
   </div>
-</section>
 
-    <!-- ═══════ المالية الموحدة (+ التقرير الشهري) ═══════ -->
-    <section class="section" id="sec-finance">
-      <div class="sub-tabs">
-        <div class="sub-tab active" data-sub="overview">📊 نظرة عامة</div>
-        <div class="sub-tab" data-sub="monthly">📈 التقرير الشهري</div>
-        <div class="sub-tab" data-sub="income">💵 الدخل</div>
-        <div class="sub-tab" data-sub="expenses">💸 المصروفات</div>
-        <div class="sub-tab" data-sub="charity">🤲 الصدقة</div>
-        <div class="sub-tab" data-sub="loans">🤝 القروض</div>
-        <div class="sub-tab" data-sub="obligations">📑 الالتزامات</div>
-        <div class="sub-tab" data-sub="invest">📈 الاستثمارات</div>
-      </div>
+  </div>
 
-      <div class="sub-section active" id="sub-overview">
+  <!-- ═══ 💸 المصروفات والحسابات ═══ -->
+  <div class="sub-section" id="sub-acc-exp">
+    <div class="pills">
+      <button class="pill active" data-pane="overview">📊 نظرة عامة</button>
+      <button class="pill" data-pane="monthly">📈 التقرير الشهري</button>
+      <button class="pill" data-pane="income">💵 الدخل</button>
+      <button class="pill" data-pane="expenses">💸 المصروفات</button>
+      <button class="pill" data-pane="charity">🤲 الصدقة</button>
+      <button class="pill" data-pane="loans">🤝 القروض</button>
+      <button class="pill" data-pane="obligations">📑 الالتزامات</button>
+      <button class="pill" data-pane="invest">📈 الاستثمارات</button>
+    </div>
+    
+      
+
+      <div class="pane active" id="sub-overview">
         <div class="kpi-grid" id="financeKpiGrid"></div>
       </div>
 
-      <div class="sub-section" id="sub-monthly">
+      <div class="pane" id="sub-monthly">
         <div class="card">
           <div class="card-head">
             <h3>📊 التقرير الشهري</h3>
@@ -1266,7 +1291,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-income">
+      <div class="pane" id="sub-income">
         <div class="card">
           <div class="card-head">
             <h3>💵 مصادر دخل أخرى</h3>
@@ -1285,7 +1310,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-expenses">
+      <div class="pane" id="sub-expenses">
         <div class="card">
           <div class="card-head">
             <h3>💸 المصروفات</h3>
@@ -1304,7 +1329,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-charity">
+      <div class="pane" id="sub-charity">
         <div class="card">
           <div class="card-head">
             <h3>🤲 الصدقة</h3>
@@ -1322,7 +1347,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-loans">
+      <div class="pane" id="sub-loans">
         <div class="card">
           <div class="card-head">
             <h3>🤝 القرض الحسن</h3>
@@ -1340,7 +1365,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-obligations">
+      <div class="pane" id="sub-obligations">
         <div class="card">
           <div class="card-head">
             <h3>📑 الالتزامات</h3>
@@ -1360,7 +1385,7 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
         </div>
       </div>
 
-      <div class="sub-section" id="sub-invest">
+      <div class="pane" id="sub-invest">
         <div class="card">
           <div class="card-head">
             <h3>📈 الاستثمارات</h3>
@@ -1383,7 +1408,30 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
           </div>
         </div>
       </div>
-    </section>
+    
+  </div>
+</section>
+
+<!-- ═══════ 🆕 التذكيرات والمتابعة ═══════ -->
+
+
+<!-- ═══════ الفواتير + أرصدة الطلاب ═══════ -->
+<section class="section" id="sec-slots">
+  <div class="card">
+    <div class="card-head">
+      <h3>🕐 جدول المواعيد الأسبوعي</h3>
+      <span class="sub">اضغط على أي موعد للتعديل · 🟢 مفتوح · ⚫ مقفول · 🎙️ استشارة · الأسماء = الطلاب الشاغلون للساعة</span>
+      <span class="spacer"></span>
+      <button class="btn" onclick="loadFromSheets()">↻ تحديث</button>
+      <button class="btn btn-add" onclick="slotEdit(null)">➕ موعد جديد</button>
+    </div>
+    <div class="card-body p0"><div class="tbl-wrap" id="slotsWrap"></div></div>
+  </div>
+</section>
+
+
+    <!-- ═══════ المالية الموحدة (+ التقرير الشهري) ═══════ -->
+    
 
     <!-- ═══════ الإعدادات ═══════ -->
 <section class="section" id="sec-setup">
@@ -5393,28 +5441,29 @@ const SEC_GROUPS = {
   calendar:      { parent:'sessions',  sub:'calendar' },
   parentreports: { parent:'sessions',  sub:'parentreports' },
 
-  collect:       { parent:'collect',   sub:null },
-  cash:          { parent:'collect',   sub:null },
+  accounts:      { parent:'accounts', sub:'acc-collect', pane:'due' },
+  collect:       { parent:'accounts', sub:'acc-log',     pane:'cash' },
+  cash:          { parent:'accounts', sub:'acc-log',     pane:'cash' },
 
-  reminders:     { parent:'reminders', sub:'reminder' },
-  reminder:      { parent:'reminders', sub:'reminder' },
-  follow:        { parent:'reminders', sub:'follow' },
+  reminders:     { parent:'accounts', sub:'acc-collect', pane:'reminder' },
+  reminder:      { parent:'accounts', sub:'acc-collect', pane:'reminder' },
+  follow:        { parent:'accounts', sub:'acc-collect', pane:'due' },
 
-  invoices:      { parent:'invoices',  sub:'invlist' },
-  invlist:       { parent:'invoices',  sub:'invlist' },
-  collmonth:     { parent:'invoices',  sub:'collmonth' },
-  summary:       { parent:'invoices',  sub:'summary' },
+  invoices:      { parent:'accounts', sub:'acc-log',     pane:'invlist' },
+  invlist:       { parent:'accounts', sub:'acc-log',     pane:'invlist' },
+  collmonth:     { parent:'accounts', sub:'acc-collect', pane:'collmonth' },
+  summary:       { parent:'accounts', sub:'acc-log',     pane:'summary' },
 
-  finance:       { parent:'finance',   sub:'overview' },
-  overview:      { parent:'finance',   sub:'overview' },
-  monthly:       { parent:'finance',   sub:'monthly' },
-  report:        { parent:'finance',   sub:'monthly' },
-  income:        { parent:'finance',   sub:'income' },
-  expenses:      { parent:'finance',   sub:'expenses' },
-  charity:       { parent:'finance',   sub:'charity' },
-  loans:         { parent:'finance',   sub:'loans' },
-  obligations:   { parent:'finance',   sub:'obligations' },
-  invest:        { parent:'finance',   sub:'invest' },
+  finance:       { parent:'accounts', sub:'acc-exp', pane:'overview' },
+  overview:      { parent:'accounts', sub:'acc-exp', pane:'overview' },
+  monthly:       { parent:'accounts', sub:'acc-exp', pane:'monthly' },
+  report:        { parent:'accounts', sub:'acc-exp', pane:'monthly' },
+  income:        { parent:'accounts', sub:'acc-exp', pane:'income' },
+  expenses:      { parent:'accounts', sub:'acc-exp', pane:'expenses' },
+  charity:       { parent:'accounts', sub:'acc-exp', pane:'charity' },
+  loans:         { parent:'accounts', sub:'acc-exp', pane:'loans' },
+  obligations:   { parent:'accounts', sub:'acc-exp', pane:'obligations' },
+  invest:        { parent:'accounts', sub:'acc-exp', pane:'invest' },
 
   setup:         { parent:'setup',     sub:'settings' },
   settings:      { parent:'setup',     sub:'settings' },
@@ -5427,10 +5476,7 @@ const PAGE_META_NEW = {
   dash:      { t:'لوحة التحكم',          s:'نظرة شاملة على الأداء' },
   students:  { t:'الطلاب',               s:'سجل الطلاب والعمليات الجماعية' },
   sessions:  { t:'الحلقات والتقارير',    s:'التقارير · التقويم · أولياء الأمور' },
-  collect:   { t:'التحصيل',              s:'سندات الاستلام والصرف' },
-  reminders: { t:'التذكيرات والمتابعة',  s:'التذكير الشهري · متابعة الاستحقاقات' },
-  invoices:  { t:'الفواتير',             s:'سجل الفواتير · أرصدة الطلاب · FIFO' },
-  finance:   { t:'المالية',              s:'نظرة عامة · التقرير الشهري · الدخل · المصروفات · الاستثمارات' },
+  accounts:  { t:'الحسابات',            s:'التحصيل · السجل · المصروفات' },
   setup:     { t:'الإعدادات',            s:'الباقات · الافتتاحي · سجل البريد' },
   slots:     { t:'إدارة المواعيد',     s:'افتح/اقفل ساعات الحلقات والاستشارات — تظهر في الصفحة العامة خلال دقيقة' },
   pending:   { t:'صندوق الطلبات',         s:'تسجيل الطلاب · الاستشارات · الكورسات — من صفحة التسجيل العامة' },
@@ -5450,14 +5496,34 @@ const SUB_RENDERERS = {
   follow:        () => renderFollow(document.getElementById('globalSearch')?.value || ''),
   invlist:       () => renderInvoices(),
   collmonth:     () => renderCollMonth(),
+  due:           () => { renderCollCards(); renderDue(); },
+  cash:          () => { try{ renderCash(document.getElementById('globalSearch')?.value || ''); }catch(e){} },
   summary:       () => renderSummary(document.getElementById('globalSearch')?.value || ''),
   monthly:       () => { fillReportMonths(); renderReport(); },
   settings:      () => renderReminder(),   // أزرار التذكير التلقائي موجودة في الإعدادات
   emaillog:      () => renderEmailLog()
 };
-function runRenderers(parent, sub){
+function activePaneOf(sub){
+  const el = document.getElementById('sub-' + sub);
+  const p = el && el.querySelector(':scope > .pane.active');
+  return p ? p.id.replace(/^sub-/, '') : null;
+}
+function activatePane(sub, pane){
+  const el = document.getElementById('sub-' + sub); if (!el) return;
+  el.querySelectorAll(':scope > .pills .pill').forEach(b => b.classList.toggle('active', b.dataset.pane === pane));
+  el.querySelectorAll(':scope > .pane').forEach(p => p.classList.toggle('active', p.id === 'sub-' + pane));
+  const hero = document.getElementById('invHeroWrap'); if (hero && sub === 'acc-log') hero.style.display = pane === 'invlist' ? '' : 'none';
+}
+function runRenderers(parent, sub, pane){
   try {
     if (parent && PARENT_RENDERERS[parent]) PARENT_RENDERERS[parent]();
+    if (sub && sub.startsWith('acc-')) {
+      const p = pane || activePaneOf(sub);
+      if (sub === 'acc-collect') { renderCollCards(); }
+      if (sub === 'acc-log') { renderInvoicesKPI && renderInvoicesKPI(); }
+      if (p && SUB_RENDERERS[p]) SUB_RENDERERS[p]();
+      return;
+    }
     if (sub && SUB_RENDERERS[sub]) SUB_RENDERERS[sub]();
   } catch (err) {
     console.error('Render error:', parent, sub, err);
@@ -5482,12 +5548,13 @@ function goTo(sec){
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.sec === group.parent));
 
   if (group.sub) activateSubTab(target, group.sub);
+  if (group.pane) activatePane(group.sub, group.pane);
 
   const meta = PAGE_META_NEW[group.parent] || PAGE_META_NEW.dash;
   document.getElementById('pageTitle').textContent = meta.t;
   document.getElementById('pageSub').textContent = meta.s;
 
-  setTimeout(() => runRenderers(group.parent, group.sub), 60);
+  setTimeout(() => runRenderers(group.parent, group.sub, group.pane), 60);
 
   window.scrollTo({ top:0, behavior:'smooth' });
   document.getElementById('sidebar')?.classList.remove('open');
@@ -5495,6 +5562,17 @@ function goTo(sec){
 }
 
 document.addEventListener('click', (e) => {
+  const pill = e.target.closest('.pill');
+  if (pill) {
+    const host = pill.closest('.sub-section');
+    if (host) {
+      const sub = host.id.replace(/^sub-/, '');
+      activatePane(sub, pill.dataset.pane);
+      runRenderers(null, null);
+      try { if (SUB_RENDERERS[pill.dataset.pane]) SUB_RENDERERS[pill.dataset.pane](); } catch (err) { console.error(err); }
+    }
+    return;
+  }
   const tab = e.target.closest('.sub-tab');
   if (!tab) return;
   const parentSec = tab.closest('.section');
@@ -5533,6 +5611,7 @@ const CMD_SECTIONS = [
   { ic:'📝', title:'تقارير الحلقات',       tag:'قسم', sec:'reports' },
   { ic:'📅', title:'التقويم',              tag:'قسم', sec:'calendar' },
   { ic:'👨‍👩‍👧', title:'تقارير أولياء الأمور', tag:'قسم', sec:'parentreports' },
+  { ic:'💳', title:'الحسابات — التحصيل (المستحقات)', tag:'قسم', sec:'accounts' },
   { ic:'💰', title:'سندات الاستلام',       tag:'قسم', sec:'collect' },
   { ic:'🔔', title:'التذكير الشهري',       tag:'قسم', sec:'reminder' },
   { ic:'⏰', title:'متابعة الاستحقاقات',   tag:'قسم', sec:'follow' },
@@ -5842,7 +5921,7 @@ document.getElementById('globalSearch').addEventListener('input', e => {
   clearTimeout(_searchTimer);
   _searchTimer = setTimeout(() => {
     const q = e.target.value;
-    renderOpening(q); renderStudents(q); renderSummary(q); renderCash(q); renderFollow(q);
+    renderOpening(q); renderStudents(q); renderSummary(q); renderCash(q); renderFollow(q); renderDue();
     renderIncome(q); renderExpenses(q); renderLoans(q);
     renderInvest(q); renderCharity(q); renderObligations(q); renderReports(q);
   }, 220);
@@ -6360,6 +6439,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('resize', () => { Object.values(charts).forEach(c => c && c.resize()); });
   // 🆕 v11.0 — عرض الفواتير
+function renderDue(){
+  const body = document.getElementById('dueBody'); if(!body) return;
+  const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+  const f = document.getElementById('dueFilter');
+  if(f && !f.dataset.bound){ f.dataset.bound = '1'; f.addEventListener('change', renderDue); }
+  const flt = f ? f.value : '';
+  const lbl = k => { const [y, mo] = String(k).split('-').map(Number); return mo ? AR_MONTHS[mo-1] + ' ' + y : '—'; };
+  let rows = STATE.summary.map(s => ({ s, owe: (s.remaining||0) + (s.newPostponeFees||0) }))
+    .filter(x => x.owe > 0.001 && (!q || x.s.name.toLowerCase().includes(q)) && (!flt || x.s.state === flt));
+  rows.sort((a, b) => ((b.s.state==='متأخر') - (a.s.state==='متأخر')) || (b.owe - a.owe));
+  const totalOwe = rows.reduce((a, x) => a + x.owe, 0);
+  const sub = document.getElementById('dueSub'); if(sub) sub.textContent = rows.length ? `${rows.length} طالب · الإجمالي ${fmt(totalOwe)} ج.م` : 'لا يوجد مستحقات 🎉';
+  if(!rows.length){ body.innerHTML = emptyRow(7); return; }
+  body.innerHTML = rows.map(({s, owe}) => {
+    const oldest = (s.openInvoices||[])[0];
+    const nm = escapeHtml(s.name);
+    return `<tr><td class="name">${nm}</td><td>${statusBadge(s.state)}</td><td class="num ${s.remaining>0?'red':''}">${s.remaining>0?fmt(s.remaining):'—'}</td><td class="num gold">${s.newPostponeFees>0?fmt(s.newPostponeFees):'—'}</td><td class="num red" style="font-weight:900">${fmt(owe)}</td><td>${oldest ? lbl(oldest.monthKey) : '—'}</td><td style="white-space:nowrap"><button class="btn btn-primary" data-act="payNow" data-name="${nm}" style="padding:5px 10px;font-size:12px">💳 سدّد الآن</button> <button class="btn btn-reminder" data-act="sendReminder" data-name="${nm}" style="padding:5px 10px;font-size:12px">🔔 ذكّره</button> <button class="btn btn-profile" data-act="studentStatement" data-name="${nm}" style="padding:5px 10px;font-size:12px">📄 كشف حسابه</button></td></tr>`;
+  }).join('');
+}
 function renderCollCards(){
   const sel = document.getElementById('collMonthSel'); if(!sel) return;
   const keys = new Set([currentMonthISO()]);
